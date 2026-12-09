@@ -1,3 +1,4 @@
+#include <cassert>
 #include <fstream>
 #include <stdexcept>
 
@@ -68,6 +69,7 @@ Shader::~Shader() {
 
 bool Shader::LoadFromFile(const std::filesystem::path& vertFilepath, const std::filesystem::path& fragFilepath) {
     if (m_Handle) glDeleteProgram(m_Handle);
+    m_Uniforms.Clear();
 
     // create objects
     m_Handle = glCreateProgram();
@@ -133,4 +135,89 @@ bool Shader::LoadFromFile(const std::filesystem::path& vertFilepath, const std::
 
 void Shader::Use() const {
     glUseProgram(m_Handle);
+}
+
+#pragma region Compute Shader
+
+ComputeShader::ComputeShader(const std::filesystem::path& filepath) {
+    (void)LoadFromFile(filepath);
+}
+
+ComputeShader::~ComputeShader() {
+    if (m_Handle) glDeleteProgram(m_Handle);
+}
+
+bool ComputeShader::LoadFromFile(const std::filesystem::path& filepath) {
+    if (m_Handle) glDeleteProgram(m_Handle);
+    m_Uniforms.Clear();
+
+    // create objects
+    m_Handle = glCreateProgram();
+
+    const unsigned int computeShader = glCreateShader(GL_COMPUTE_SHADER);
+
+    // compile shader
+    const std::string src = ReadFile(filepath);
+    const char* computeShaderSource = src.c_str();
+    glShaderSource(computeShader, 1, &computeShaderSource, nullptr);
+    glCompileShader(computeShader);
+
+#ifndef NDEBUG
+    if (!CheckShaderCompile(computeShader, "COMPUTE " + filepath.string())) {
+        glDeleteShader(computeShader);
+        glDeleteProgram(m_Handle);
+        m_Handle = 0u;
+
+        return false;
+    }
+#endif
+
+    // link shader
+    glAttachShader(m_Handle, computeShader);
+    glLinkProgram(m_Handle);
+
+#ifndef NDEBUG
+    if (!CheckProgramLink(m_Handle)) {
+        glDeleteShader(computeShader);
+        glDeleteProgram(m_Handle);
+        m_Handle = 0u;
+
+        return false;
+    }
+#endif
+
+    // cleanup
+    glDeleteShader(computeShader);
+
+    int localSize[3] = {1, 1, 1};
+    glGetProgramiv(m_Handle, GL_COMPUTE_WORK_GROUP_SIZE, localSize);
+
+    m_LocalSize = Vector3u(
+        static_cast<unsigned int>(localSize[0]),
+        static_cast<unsigned int>(localSize[1]),
+        static_cast<unsigned int>(localSize[2])
+    );
+
+    Use();
+
+    return true;
+}
+
+void ComputeShader::Use() const {
+    glUseProgram(m_Handle);
+}
+
+void ComputeShader::Dispatch(unsigned int x, unsigned int y, unsigned int z) const {
+    assert(m_Handle && "compute shader has not been loaded yet");
+
+    Use();
+    glDispatchCompute(x, y, z);
+}
+
+void ComputeShader::DispatchThreads(unsigned int x, unsigned int y, unsigned int z) const {
+    Dispatch(
+        (x + m_LocalSize.x - 1u) / m_LocalSize.x,
+        (y + m_LocalSize.y - 1u) / m_LocalSize.y,
+        (z + m_LocalSize.z - 1u) / m_LocalSize.z
+    );
 }

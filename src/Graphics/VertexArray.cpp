@@ -20,14 +20,7 @@ void VertexArray::Clear() {
     m_Dirty = true;
 }
 
-void VertexArray::Upload() const {
-    assert(m_Data.size() % m_Stride == 0 && "data must match vertex layout");
-
-    glBindVertexArray(m_VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-
-    glBufferData(GL_ARRAY_BUFFER, m_Data.size(), m_Data.data(), GL_STATIC_DRAW);
-
+void VertexArray::applyLayout() const {
     for (unsigned int i = 0; i < m_Layout.size(); ++i) {
         const Element e = m_Layout[i];
 
@@ -43,6 +36,17 @@ void VertexArray::Upload() const {
             );
         }
     }
+}
+
+void VertexArray::Upload() const {
+    assert(m_Data.size() % m_Stride == 0 && "data must match vertex layout");
+
+    glBindVertexArray(m_VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+
+    glBufferData(GL_ARRAY_BUFFER, m_Data.size(), m_Data.data(), GL_STATIC_DRAW);
+
+    applyLayout();
 
     m_Dirty = false;
 }
@@ -52,6 +56,21 @@ void VertexArray::Draw() const {
 
     glBindVertexArray(m_VAO);
     glDrawArrays(m_PrimitiveType, 0, GetVertexCount());
+}
+
+void VertexArray::Draw(const SSBO& buffer) const {
+    assert(m_Stride && "vertex layout must be defined before drawing");
+    assert(buffer.GetSize() % m_Stride == 0 && "buffer must match vertex layout");
+
+    glBindVertexArray(m_VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, buffer.GetId());
+
+    applyLayout();
+
+    glDrawArrays(m_PrimitiveType, 0, static_cast<GLsizei>(buffer.GetSize() / m_Stride));
+
+    // the attributes read from the buffer now, so the next draw from cpu data has to set them up again
+    m_Dirty = true;
 }
 
 unsigned int VertexArray::GetVertexCount() const {

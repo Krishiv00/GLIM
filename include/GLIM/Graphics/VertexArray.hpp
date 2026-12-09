@@ -7,6 +7,7 @@
 #include "GL/glew.h"
 
 #include "GLIM/Graphics/TypeTraits.hpp"
+#include "GLIM/Graphics/SSBO.hpp"
 
 namespace gl {
     class VertexArray final {
@@ -17,6 +18,8 @@ namespace gl {
             unsigned int Offset;
             bool Normalized;
         };
+
+        void applyLayout() const;
 
         unsigned int m_VAO{0};
         unsigned int m_VBO{0};
@@ -74,6 +77,7 @@ namespace gl {
         void Upload() const;
 
         void Draw() const;
+        void Draw(const SSBO& buffer) const;
 
         unsigned int GetVertexCount() const;
     };

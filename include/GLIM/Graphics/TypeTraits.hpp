@@ -162,4 +162,20 @@ namespace gl {
         TriangleStrip = GL_TRIANGLE_STRIP,
         TriangleFan = GL_TRIANGLE_FAN
     };
+
+#pragma region Barriers
+
+    enum class BarrierType : unsigned int {
+        VertexAttributes = GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT,
+        TextureFetch = GL_TEXTURE_FETCH_BARRIER_BIT,
+        Image = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT,
+        BufferUpdate = GL_BUFFER_UPDATE_BARRIER_BIT,
+        Storage = GL_SHADER_STORAGE_BARRIER_BIT,
+        All = GL_ALL_BARRIER_BITS
+    };
+
+    [[nodiscard]]
+    constexpr inline BarrierType operator|(BarrierType lhs, BarrierType rhs) noexcept {
+        return static_cast<BarrierType>(static_cast<unsigned int>(lhs) | static_cast<unsigned int>(rhs));
+    }
 }
