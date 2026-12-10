@@ -21,7 +21,7 @@ namespace gl {
 
         void applyLayout() const;
 
-        unsigned int m_VAO{0};
+        mutable unsigned int m_VAO{0};
         unsigned int m_VBO{0};
 
         std::vector<Element> m_Layout;
@@ -78,6 +78,7 @@ namespace gl {
 
         void Draw() const;
         void Draw(const SSBO& buffer) const;
+        void DrawEmpty(unsigned int vertexCount) const;
 
         unsigned int GetVertexCount() const;
     };

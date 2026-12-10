@@ -59,8 +59,8 @@ static bool CheckProgramLink(GLuint program) {
 
 #endif
 
-Shader::Shader(const std::filesystem::path& vertFilepath, const std::filesystem::path& fragFilepath) {
-    (void)LoadFromFile(vertFilepath, fragFilepath);
+Shader::Shader(std::string_view vertSource, std::string_view fragSource) {
+    (void)LoadFromSource(vertSource, fragSource);
 }
 
 Shader::~Shader() {
@@ -68,6 +68,18 @@ Shader::~Shader() {
 }
 
 bool Shader::LoadFromFile(const std::filesystem::path& vertFilepath, const std::filesystem::path& fragFilepath) {
+    const bool success = LoadFromSource(ReadFile(vertFilepath), ReadFile(fragFilepath));
+
+#ifndef NDEBUG
+    if (!success) {
+        std::cerr << "[SHADER ERROR] failed to load " << vertFilepath.string() << " and " << fragFilepath.string() << std::endl;
+    }
+#endif
+
+    return success;
+}
+
+bool Shader::LoadFromSource(std::string_view vertSource, std::string_view fragSource) {
     if (m_Handle) glDeleteProgram(m_Handle);
     m_Uniforms.Clear();
 
@@ -80,7 +92,7 @@ bool Shader::LoadFromFile(const std::filesystem::path& vertFilepath, const std::
     const unsigned int fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
 
     // compile shaders
-    const std::string vertSrc = ReadFile(vertFilepath);
+    const std::string vertSrc(vertSource);
     const char* vertexShaderSource = vertSrc.c_str();
     glShaderSource(vertexShader, 1, &vertexShaderSource, nullptr);
     glCompileShader(vertexShader);
@@ -94,7 +106,7 @@ bool Shader::LoadFromFile(const std::filesystem::path& vertFilepath, const std::
     }
 #endif
 
-    const std::string fragSrc = ReadFile(fragFilepath);
+    const std::string fragSrc(fragSource);
     const char* fragmentShaderSource = fragSrc.c_str();
     glShaderSource(fragmentShader, 1, &fragmentShaderSource, nullptr);
     glCompileShader(fragmentShader);
@@ -139,8 +151,8 @@ void Shader::Use() const {
 
 #pragma region Compute Shader
 
-ComputeShader::ComputeShader(const std::filesystem::path& filepath) {
-    (void)LoadFromFile(filepath);
+ComputeShader::ComputeShader(std::string_view source) {
+    (void)LoadFromSource(source);
 }
 
 ComputeShader::~ComputeShader() {
@@ -148,6 +160,16 @@ ComputeShader::~ComputeShader() {
 }
 
 bool ComputeShader::LoadFromFile(const std::filesystem::path& filepath) {
+    const bool success = LoadFromSource(ReadFile(filepath));
+
+#ifndef NDEBUG
+    if (!success) std::cerr << "[SHADER ERROR] failed to load " << filepath.string() << std::endl;
+#endif
+
+    return success;
+}
+
+bool ComputeShader::LoadFromSource(std::string_view source) {
     if (m_Handle) glDeleteProgram(m_Handle);
     m_Uniforms.Clear();
 
@@ -157,13 +179,13 @@ bool ComputeShader::LoadFromFile(const std::filesystem::path& filepath) {
     const unsigned int computeShader = glCreateShader(GL_COMPUTE_SHADER);
 
     // compile shader
-    const std::string src = ReadFile(filepath);
+    const std::string src(source);
     const char* computeShaderSource = src.c_str();
     glShaderSource(computeShader, 1, &computeShaderSource, nullptr);
     glCompileShader(computeShader);
 
 #ifndef NDEBUG
-    if (!CheckShaderCompile(computeShader, "COMPUTE " + filepath.string())) {
+    if (!CheckShaderCompile(computeShader, "COMPUTE")) {
         glDeleteShader(computeShader);
         glDeleteProgram(m_Handle);
         m_Handle = 0u;

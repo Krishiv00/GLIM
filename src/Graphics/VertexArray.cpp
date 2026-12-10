@@ -73,6 +73,14 @@ void VertexArray::Draw(const SSBO& buffer) const {
     m_Dirty = true;
 }
 
+void VertexArray::DrawEmpty(unsigned int vertexCount) const {
+    // core opengl needs a vao bound even when there is nothing in it
+    if (!m_VAO) glGenVertexArrays(1, &m_VAO);
+
+    glBindVertexArray(m_VAO);
+    glDrawArrays(m_PrimitiveType, 0, static_cast<GLsizei>(vertexCount));
+}
+
 unsigned int VertexArray::GetVertexCount() const {
     return m_Stride == 0 ? 0 : m_Data.size() / m_Stride;
 }

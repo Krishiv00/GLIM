@@ -49,7 +49,7 @@ namespace gl {
 
     public:
         Shader() = default;
-        Shader(const std::filesystem::path& vertFilepath, const std::filesystem::path& fragFilepath);
+        Shader(std::string_view vertSource, std::string_view fragSource);
 
         ~Shader();
 
@@ -87,6 +87,9 @@ namespace gl {
         [[nodiscard]]
         bool LoadFromFile(const std::filesystem::path& vertFilepath, const std::filesystem::path& fragFilepath);
 
+        [[nodiscard]]
+        bool LoadFromSource(std::string_view vertSource, std::string_view fragSource);
+
         void Use() const;
 
         [[nodiscard]]
@@ -106,7 +109,7 @@ namespace gl {
 
     public:
         ComputeShader() = default;
-        explicit ComputeShader(const std::filesystem::path& filepath);
+        explicit ComputeShader(std::string_view source);
 
         ~ComputeShader();
 
@@ -142,6 +145,9 @@ namespace gl {
 
         [[nodiscard]]
         bool LoadFromFile(const std::filesystem::path& filepath);
+
+        [[nodiscard]]
+        bool LoadFromSource(std::string_view source);
 
         void Use() const;
 
