@@ -1,3 +1,5 @@
+#include <utility>
+
 #include "GLIM/Graphics/VertexArray.hpp"
 
 using namespace gl;
@@ -8,7 +10,57 @@ VertexArray::VertexArray(PrimitiveType primitiveType) {
 
 VertexArray::~VertexArray() {
     if (m_VBO) glDeleteBuffers(1, &m_VBO);
+    if (m_EBO) glDeleteBuffers(1, &m_EBO);
+    if (m_InstanceVBO) glDeleteBuffers(1, &m_InstanceVBO);
     if (m_VAO) glDeleteVertexArrays(1, &m_VAO);
+}
+
+VertexArray::VertexArray(VertexArray&& other) noexcept
+    : m_VAO(std::exchange(other.m_VAO, 0u)), m_VBO(std::exchange(other.m_VBO, 0u)),
+      m_EBO(std::exchange(other.m_EBO, 0u)), m_InstanceVBO(std::exchange(other.m_InstanceVBO, 0u)),
+      m_Layout(std::move(other.m_Layout)), m_Data(std::move(other.m_Data)),
+      m_InstanceLayout(std::move(other.m_InstanceLayout)), m_InstanceData(std::move(other.m_InstanceData)),
+      m_Indices(std::move(other.m_Indices)),
+      m_Stride(std::exchange(other.m_Stride, 0u)), m_InstanceStride(std::exchange(other.m_InstanceStride, 0u)),
+      m_PrimitiveType(other.m_PrimitiveType), m_Dirty(other.m_Dirty) {
+    other.m_Layout.clear();
+    other.m_Data.clear();
+    other.m_InstanceLayout.clear();
+    other.m_InstanceData.clear();
+    other.m_Indices.clear();
+}
+
+VertexArray& VertexArray::operator=(VertexArray&& other) noexcept {
+    if (this != &other) {
+        if (m_VBO) glDeleteBuffers(1, &m_VBO);
+        if (m_EBO) glDeleteBuffers(1, &m_EBO);
+        if (m_InstanceVBO) glDeleteBuffers(1, &m_InstanceVBO);
+        if (m_VAO) glDeleteVertexArrays(1, &m_VAO);
+
+        m_VAO = std::exchange(other.m_VAO, 0u);
+        m_VBO = std::exchange(other.m_VBO, 0u);
+        m_EBO = std::exchange(other.m_EBO, 0u);
+        m_InstanceVBO = std::exchange(other.m_InstanceVBO, 0u);
+
+        m_Layout = std::move(other.m_Layout);
+        m_Data = std::move(other.m_Data);
+        m_InstanceLayout = std::move(other.m_InstanceLayout);
+        m_InstanceData = std::move(other.m_InstanceData);
+        m_Indices = std::move(other.m_Indices);
+
+        m_Stride = std::exchange(other.m_Stride, 0u);
+        m_InstanceStride = std::exchange(other.m_InstanceStride, 0u);
+        m_PrimitiveType = other.m_PrimitiveType;
+        m_Dirty = other.m_Dirty;
+
+        other.m_Layout.clear();
+        other.m_Data.clear();
+        other.m_InstanceLayout.clear();
+        other.m_InstanceData.clear();
+        other.m_Indices.clear();
+    }
+
+    return *this;
 }
 
 void VertexArray::SetPrimitiveType(PrimitiveType type) {
@@ -17,55 +69,116 @@ void VertexArray::SetPrimitiveType(PrimitiveType type) {
 
 void VertexArray::Clear() {
     m_Data.clear();
+    m_Indices.clear();
     m_Dirty = true;
 }
 
-void VertexArray::applyLayout() const {
-    for (unsigned int i = 0; i < m_Layout.size(); ++i) {
-        const Element e = m_Layout[i];
+void VertexArray::ClearIndices() {
+    m_Indices.clear();
+    m_Dirty = true;
+}
 
-        glEnableVertexAttribArray(i);
+void VertexArray::ClearInstances() {
+    m_InstanceData.clear();
+    m_Dirty = true;
+}
 
-        if (e.Type == GL_FLOAT) {
+void VertexArray::applyLayout(const std::vector<Element>& layout, unsigned int stride, unsigned int firstLocation, unsigned int divisor) const {
+    for (unsigned int i = 0; i < layout.size(); ++i) {
+        const Element e = layout[i];
+        const unsigned int location = firstLocation + i;
+
+        glEnableVertexAttribArray(location);
+
+        if (e.Type == GL_FLOAT || e.Normalized) {
             glVertexAttribPointer(
-                i, e.Count, e.Type, e.Normalized, m_Stride, (const void*)(uintptr_t)e.Offset
+                location, e.Count, e.Type, e.Normalized, stride, (const void*)(uintptr_t)e.Offset
             );
         } else {
             glVertexAttribIPointer(
-                i, e.Count, e.Type, m_Stride, (const void*)(uintptr_t)e.Offset
+                location, e.Count, e.Type, stride, (const void*)(uintptr_t)e.Offset
             );
         }
+
+        glVertexAttribDivisor(location, divisor);
     }
 }
 
 void VertexArray::Upload() const {
+    assert(m_Stride && "vertex layout must be defined before uploading");
+    if (!m_Stride) return;
+
     assert(m_Data.size() % m_Stride == 0 && "data must match vertex layout");
+    assert((m_InstanceStride == 0 || m_InstanceData.size() % m_InstanceStride == 0) && "instance data must match instance layout");
 
     glBindVertexArray(m_VAO);
     glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
 
     glBufferData(GL_ARRAY_BUFFER, m_Data.size(), m_Data.data(), GL_STATIC_DRAW);
 
-    applyLayout();
+    applyLayout(m_Layout, m_Stride, 0, 0);
+
+    if (m_InstanceStride) {
+        if (!m_InstanceVBO) glGenBuffers(1, &m_InstanceVBO);
+
+        glBindBuffer(GL_ARRAY_BUFFER, m_InstanceVBO);
+        glBufferData(GL_ARRAY_BUFFER, m_InstanceData.size(), m_InstanceData.data(), GL_STATIC_DRAW);
+
+        applyLayout(m_InstanceLayout, m_InstanceStride, static_cast<unsigned int>(m_Layout.size()), 1);
+    }
+
+    if (!m_Indices.empty()) {
+        if (!m_EBO) glGenBuffers(1, &m_EBO);
+
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_EBO);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_Indices.size() * sizeof(unsigned int), m_Indices.data(), GL_STATIC_DRAW);
+    }
 
     m_Dirty = false;
 }
 
-void VertexArray::Draw() const {
+void VertexArray::drawImpl(unsigned int instanceCount) const {
+    assert(m_Stride && "vertex layout must be defined before drawing");
+    if (!m_Stride) return;
+
     if (m_Dirty) Upload();
 
     glBindVertexArray(m_VAO);
-    glDrawArrays(m_PrimitiveType, 0, GetVertexCount());
+
+    if (!m_Indices.empty()) {
+        glDrawElementsInstanced(
+            m_PrimitiveType, static_cast<GLsizei>(m_Indices.size()), GL_UNSIGNED_INT, nullptr,
+            static_cast<GLsizei>(instanceCount)
+        );
+    } else {
+        glDrawArraysInstanced(
+            m_PrimitiveType, 0, static_cast<GLsizei>(GetVertexCount()), static_cast<GLsizei>(instanceCount)
+        );
+    }
+}
+
+void VertexArray::Draw() const {
+    drawImpl(1u);
+}
+
+void VertexArray::DrawInstanced() const {
+    drawImpl(GetInstanceCount());
+}
+
+void VertexArray::DrawInstanced(unsigned int instanceCount) const {
+    drawImpl(instanceCount);
 }
 
 void VertexArray::Draw(const SSBO& buffer) const {
     assert(m_Stride && "vertex layout must be defined before drawing");
+    if (!m_Stride) return;
+
     assert(buffer.GetSize() % m_Stride == 0 && "buffer must match vertex layout");
 
     glBindVertexArray(m_VAO);
     glBindBuffer(GL_ARRAY_BUFFER, buffer.GetId());
 
-    applyLayout();
+    applyLayout(m_Layout, m_Stride, 0, 0);
 
     glDrawArrays(m_PrimitiveType, 0, static_cast<GLsizei>(buffer.GetSize() / m_Stride));
 
@@ -73,14 +186,22 @@ void VertexArray::Draw(const SSBO& buffer) const {
     m_Dirty = true;
 }
 
-void VertexArray::DrawEmpty(unsigned int vertexCount) const {
+void VertexArray::DrawEmpty(unsigned int vertexCount, unsigned int instanceCount) const {
     // core opengl needs a vao bound even when there is nothing in it
     if (!m_VAO) glGenVertexArrays(1, &m_VAO);
 
     glBindVertexArray(m_VAO);
-    glDrawArrays(m_PrimitiveType, 0, static_cast<GLsizei>(vertexCount));
+    glDrawArraysInstanced(m_PrimitiveType, 0, static_cast<GLsizei>(vertexCount), static_cast<GLsizei>(instanceCount));
 }
 
 unsigned int VertexArray::GetVertexCount() const {
-    return m_Stride == 0 ? 0 : m_Data.size() / m_Stride;
+    return m_Stride == 0 ? 0 : static_cast<unsigned int>(m_Data.size() / m_Stride);
+}
+
+unsigned int VertexArray::GetIndexCount() const {
+    return static_cast<unsigned int>(m_Indices.size());
+}
+
+unsigned int VertexArray::GetInstanceCount() const {
+    return m_InstanceStride == 0 ? 0 : static_cast<unsigned int>(m_InstanceData.size() / m_InstanceStride);
 }

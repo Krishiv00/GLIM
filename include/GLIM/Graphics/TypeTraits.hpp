@@ -4,6 +4,7 @@
 #include "glm/glm.hpp"
 #include "glm/gtc/type_ptr.hpp"
 
+#include "GLIM/Graphics/Color.hpp"
 #include "GLIM/System/Vector2.hpp"
 #include "GLIM/System/Vector3.hpp"
 
@@ -142,6 +143,34 @@ namespace gl {
     struct UniformTraits<glm::vec3, 1> {
         static void Set(GLint loc, glm::vec3 vec) {
             glUniform3f(loc, vec.x, vec.y, vec.z);
+        }
+    };
+
+    template<>
+    struct UniformTraits<bool, 1> {
+        static void Set(GLint loc, bool v0) {
+            glUniform1i(loc, v0 ? 1 : 0);
+        }
+    };
+
+    template<>
+    struct UniformTraits<glm::vec4, 1> {
+        static void Set(GLint loc, glm::vec4 vec) {
+            glUniform4f(loc, vec.x, vec.y, vec.z, vec.w);
+        }
+    };
+
+    template<>
+    struct UniformTraits<Color, 1> {
+        static void Set(GLint loc, Color color) {
+            glUniform4f(loc, color.r, color.g, color.b, color.a);
+        }
+    };
+
+    template<>
+    struct UniformTraits<glm::mat3, 1> {
+        static void Set(GLint loc, const glm::mat3& mat) {
+            glUniformMatrix3fv(loc, 1, GL_FALSE, glm::value_ptr(mat));
         }
     };
 

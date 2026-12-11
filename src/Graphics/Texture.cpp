@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cassert>
 #include <vector>
 #include <cstring>
@@ -34,29 +35,38 @@ bool Texture::LoadFromFile(const std::filesystem::path& filepath) {
 
     if (!data) return false;
 
-    if (m_Handle) glDeleteTextures(1, &m_Handle);
-    glGenTextures(1, &m_Handle);
-
-    Bind();
-
-    SetRepeated(true);
-    SetSmooth(false);
-
-    unsigned int format;
+    unsigned int internalFormat, format;
 
     switch (nc) {
-    case 1: format = GL_RED; break;
-    case 2: format = GL_RG; break;
-    case 3: format = GL_RGB; break;
-    case 4: format = GL_RGBA; break;
+    case 1: internalFormat = GL_R8; format = GL_RED; break;
+    case 2: internalFormat = GL_RG8; format = GL_RG; break;
+    case 3: internalFormat = GL_RGB8; format = GL_RGB; break;
+    case 4: internalFormat = GL_RGBA8; format = GL_RGBA; break;
     default: stbi_image_free(data); return false;
     }
 
-    glTexImage2D(GL_TEXTURE_2D, 0, format, w, h, 0, format, GL_UNSIGNED_BYTE, data);
+    if (m_Handle) glDeleteTextures(1, &m_Handle);
+    glCreateTextures(GL_TEXTURE_2D, 1, &m_Handle);
 
-    glGenerateMipmap(GL_TEXTURE_2D);
+    int levels = 1;
+    for (int size = std::max(w, h); size > 1; size >>= 1) ++levels;
+
+    glTextureStorage2D(m_Handle, levels, internalFormat, w, h);
+
+    GLint previousAlignment;
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &previousAlignment);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    glTextureSubImage2D(m_Handle, 0, 0, 0, w, h, format, GL_UNSIGNED_BYTE, data);
+
+    glPixelStorei(GL_UNPACK_ALIGNMENT, previousAlignment);
+
+    glGenerateTextureMipmap(m_Handle);
 
     stbi_image_free(data);
+
+    SetRepeated(true);
+    SetSmooth(false);
 
     return true;
 }
@@ -66,26 +76,19 @@ void Texture::Clear(glm::vec4 color) {
 }
 
 void Texture::SetSmooth(bool smooth) {
-    Bind();
+    assert(m_Handle && "texture has not been loaded yet");
 
-    glTexParameteri(
-        GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
-        smooth ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST
-    );
-
-    glTexParameteri(
-        GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER,
-        smooth ? GL_LINEAR : GL_NEAREST
-    );
+    glTextureParameteri(m_Handle, GL_TEXTURE_MIN_FILTER, smooth ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST);
+    glTextureParameteri(m_Handle, GL_TEXTURE_MAG_FILTER, smooth ? GL_LINEAR : GL_NEAREST);
 }
 
 void Texture::SetRepeated(bool repeated) {
-    Bind();
+    assert(m_Handle && "texture has not been loaded yet");
 
     const unsigned int wrapMode = repeated ? GL_REPEAT : GL_CLAMP_TO_EDGE;
 
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapMode);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapMode);
+    glTextureParameteri(m_Handle, GL_TEXTURE_WRAP_S, wrapMode);
+    glTextureParameteri(m_Handle, GL_TEXTURE_WRAP_T, wrapMode);
 }
 
 #pragma region Gpu Texture
@@ -106,17 +109,15 @@ void GpuTexture::Bind() const {
 
 void GpuTexture::Create(unsigned int width, unsigned int height) {
     if (m_Handle) glDeleteTextures(1, &m_Handle);
-    glGenTextures(1, &m_Handle);
+    glCreateTextures(GL_TEXTURE_2D, 1, &m_Handle);
 
-    Bind();
+    glTextureStorage2D(m_Handle, 1, GL_RGBA32F, width, height);
+
+    // starts out as zeros
+    glClearTexImage(m_Handle, 0, GL_RGBA, GL_FLOAT, nullptr);
 
     SetRepeated(true);
     SetSmooth(false);
-
-    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, width, height);
-
-    std::vector<glm::vec4> initialData(width * height, glm::vec4(0.f));
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_FLOAT, initialData.data());
 
     Bind();
 }
@@ -126,26 +127,19 @@ void GpuTexture::Clear(glm::vec4 color) {
 }
 
 void GpuTexture::SetSmooth(bool smooth) {
-    Bind();
+    assert(m_Handle && "image has not been loaded yet");
 
-    glTexParameteri(
-        GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
-        smooth ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST
-    );
-
-    glTexParameteri(
-        GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER,
-        smooth ? GL_LINEAR : GL_NEAREST
-    );
+    glTextureParameteri(m_Handle, GL_TEXTURE_MIN_FILTER, smooth ? GL_LINEAR : GL_NEAREST);
+    glTextureParameteri(m_Handle, GL_TEXTURE_MAG_FILTER, smooth ? GL_LINEAR : GL_NEAREST);
 }
 
 void GpuTexture::SetRepeated(bool repeated) {
-    Bind();
+    assert(m_Handle && "image has not been loaded yet");
 
     const unsigned int wrapMode = repeated ? GL_REPEAT : GL_CLAMP_TO_EDGE;
 
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapMode);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapMode);
+    glTextureParameteri(m_Handle, GL_TEXTURE_WRAP_S, wrapMode);
+    glTextureParameteri(m_Handle, GL_TEXTURE_WRAP_T, wrapMode);
 }
 
 #pragma region Cubemap
@@ -174,6 +168,11 @@ bool CubemapTexture::LoadFromFile(const std::filesystem::path& filepath) {
     int faceW = w / 4;
     int faceH = h / 3;
 
+    if (faceW == 0 || faceH == 0) {
+        stbi_image_free(data);
+        return false;
+    }
+
     const int faceOffsets[6][2] = {
         {2, 1}, // +X
         {0, 1}, // -X
@@ -184,8 +183,9 @@ bool CubemapTexture::LoadFromFile(const std::filesystem::path& filepath) {
     };
 
     if (m_Handle) glDeleteTextures(1, &m_Handle);
-    glGenTextures(1, &m_Handle);
-    Bind();
+    glCreateTextures(GL_TEXTURE_CUBE_MAP, 1, &m_Handle);
+
+    glTextureStorage2D(m_Handle, 1, GL_RGBA8, faceW, faceH);
 
     std::vector<uint8_t> face(faceW * faceH * 4);
 
@@ -199,17 +199,14 @@ bool CubemapTexture::LoadFromFile(const std::filesystem::path& filepath) {
             std::memcpy(dst, src, faceW * 4);
         }
 
-        glTexImage2D(
-            GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
-            0, GL_RGBA, faceW, faceH, 0, GL_RGBA, GL_UNSIGNED_BYTE, face.data()
-        );
+        glTextureSubImage3D(m_Handle, 0, 0, 0, i, faceW, faceH, 1, GL_RGBA, GL_UNSIGNED_BYTE, face.data());
     }
 
     SetSmooth(true);
 
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+    glTextureParameteri(m_Handle, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTextureParameteri(m_Handle, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTextureParameteri(m_Handle, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 
     stbi_image_free(data);
 
@@ -217,7 +214,8 @@ bool CubemapTexture::LoadFromFile(const std::filesystem::path& filepath) {
 }
 
 void CubemapTexture::SetSmooth(bool smooth) {
-    Bind();
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, smooth ? GL_LINEAR : GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, smooth ? GL_LINEAR : GL_NEAREST);
+    assert(m_Handle && "cubemap has not been loaded yet");
+
+    glTextureParameteri(m_Handle, GL_TEXTURE_MIN_FILTER, smooth ? GL_LINEAR : GL_NEAREST);
+    glTextureParameteri(m_Handle, GL_TEXTURE_MAG_FILTER, smooth ? GL_LINEAR : GL_NEAREST);
 }

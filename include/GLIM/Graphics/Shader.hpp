@@ -1,9 +1,11 @@
 #pragma once
 
+#include <cassert>
 #include <filesystem>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 
 #include "GL/glew.h"
 
@@ -42,43 +44,74 @@ namespace gl {
         }
     };
 
-    class Shader final {
+    // owns a program object, shared by all shader types
+    class ShaderBase {
     private:
-        unsigned int m_Handle{0u};
+        static inline unsigned int s_CurrentlyBound{0u};
+
         UniformCache m_Uniforms;
 
-    public:
-        Shader() = default;
-        Shader(std::string_view vertSource, std::string_view fragSource);
+    protected:
+        unsigned int m_Handle{0u};
 
-        ~Shader();
+        ShaderBase() = default;
 
-        Shader(const Shader&) = delete;
-        Shader& operator=(const Shader&) = delete;
-
-        Shader(Shader&& other) noexcept : m_Handle(other.m_Handle), m_Uniforms(std::move(other.m_Uniforms)) {
-            other.m_Handle = 0u;
+        ~ShaderBase() {
+            Release();
         }
 
-        Shader& operator=(Shader&& other) noexcept {
-            if (this != &other) {
-                if (m_Handle) glDeleteProgram(m_Handle);
+        ShaderBase(const ShaderBase&) = delete;
+        ShaderBase& operator=(const ShaderBase&) = delete;
 
-                m_Handle = other.m_Handle;
+        ShaderBase(ShaderBase&& other) noexcept
+            : m_Uniforms(std::move(other.m_Uniforms)), m_Handle(std::exchange(other.m_Handle, 0u)) {}
+
+        ShaderBase& operator=(ShaderBase&& other) noexcept {
+            if (this != &other) {
+                Release();
+
+                m_Handle = std::exchange(other.m_Handle, 0u);
                 m_Uniforms = std::move(other.m_Uniforms);
-                other.m_Handle = 0u;
             }
 
             return *this;
         }
 
+        void Release() noexcept;
+
+        void Adopt(unsigned int program) noexcept;
+
+    public:
         template<typename T, typename... Args>
         void SetUniform(std::string_view name, Args... args) const {
+            assert(m_Handle && "shader has not been loaded yet");
+
+            Use();
+
             const GLint location = m_Uniforms.Get(m_Handle, name);
             if (location == -1) return;
 
             UniformTraits<T, sizeof...(Args)>::Set(location, args...);
         }
+
+        void Use() const;
+
+        static inline void InvalidateBinding() noexcept {
+            s_CurrentlyBound = 0u;
+        }
+
+        [[nodiscard]]
+        inline unsigned int GetId() const noexcept {
+            return m_Handle;
+        }
+    };
+
+    class Shader final : public ShaderBase {
+    public:
+        Shader() = default;
+        Shader(std::string_view vertSource, std::string_view fragSource);
+
+        using ShaderBase::SetUniform;
 
         inline void SetUniform(std::string_view name, const Camera& camera) const {
             SetUniform<glm::mat4>(name, camera.GetVP());
@@ -89,21 +122,10 @@ namespace gl {
 
         [[nodiscard]]
         bool LoadFromSource(std::string_view vertSource, std::string_view fragSource);
-
-        void Use() const;
-
-        [[nodiscard]]
-        inline unsigned int GetId() const noexcept {
-            return m_Handle;
-        }
     };
 
-    class ComputeShader final {
+    class ComputeShader final : public ShaderBase {
     private:
-        unsigned int m_Handle{0u};
-
-        UniformCache m_Uniforms;
-
         // work group size declared by the shader
         Vector3u m_LocalSize{1u, 1u, 1u};
 
@@ -111,54 +133,14 @@ namespace gl {
         ComputeShader() = default;
         explicit ComputeShader(std::string_view source);
 
-        ~ComputeShader();
-
-        ComputeShader(const ComputeShader&) = delete;
-        ComputeShader& operator=(const ComputeShader&) = delete;
-
-        ComputeShader(ComputeShader&& other) noexcept
-            : m_Handle(other.m_Handle), m_Uniforms(std::move(other.m_Uniforms)), m_LocalSize(other.m_LocalSize) {
-            other.m_Handle = 0u;
-        }
-
-        ComputeShader& operator=(ComputeShader&& other) noexcept {
-            if (this != &other) {
-                if (m_Handle) glDeleteProgram(m_Handle);
-
-                m_Handle = other.m_Handle;
-                m_Uniforms = std::move(other.m_Uniforms);
-                m_LocalSize = other.m_LocalSize;
-
-                other.m_Handle = 0u;
-            }
-
-            return *this;
-        }
-
-        template<typename T, typename... Args>
-        void SetUniform(std::string_view name, Args... args) const {
-            const GLint location = m_Uniforms.Get(m_Handle, name);
-            if (location == -1) return;
-
-            UniformTraits<T, sizeof...(Args)>::Set(location, args...);
-        }
-
         [[nodiscard]]
         bool LoadFromFile(const std::filesystem::path& filepath);
 
         [[nodiscard]]
         bool LoadFromSource(std::string_view source);
 
-        void Use() const;
-
         void Dispatch(unsigned int x, unsigned int y = 1u, unsigned int z = 1u) const;
-
         void DispatchThreads(unsigned int x, unsigned int y = 1u, unsigned int z = 1u) const;
-
-        [[nodiscard]]
-        inline unsigned int GetId() const noexcept {
-            return m_Handle;
-        }
 
         [[nodiscard]]
         inline Vector3u GetLocalSize() const noexcept {

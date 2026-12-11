@@ -1,10 +1,9 @@
 #include <cassert>
 #include <fstream>
-#include <stdexcept>
-
-#ifndef NDEBUG
 #include <iostream>
-#endif
+#include <sstream>
+#include <stdexcept>
+#include <vector>
 
 #include "GLIM/Graphics/Shader.hpp"
 
@@ -23,130 +22,131 @@ static std::string ReadFile(const std::filesystem::path& filepath) {
     return buffer.str();
 }
 
-#ifndef NDEBUG
+static unsigned int CompileStage(unsigned int type, std::string_view source, const char* name) {
+    const unsigned int stage = glCreateShader(type);
 
-static bool CheckShaderCompile(GLuint shader, const std::string& name) {
-    GLint success;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+    const std::string src(source);
+    const char* srcPtr = src.c_str();
+
+    glShaderSource(stage, 1, &srcPtr, nullptr);
+    glCompileShader(stage);
+
+    GLint success = 0;
+    glGetShaderiv(stage, GL_COMPILE_STATUS, &success);
 
     if (!success) {
-        char infoLog[1024];
-        glGetShaderInfoLog(shader, 1024, nullptr, infoLog);
+        GLint length = 0;
+        glGetShaderiv(stage, GL_INFO_LOG_LENGTH, &length);
 
-        std::cerr << "[SHADER ERROR] (" << name << "):" << std::endl << infoLog << std::endl;
+        std::vector<char> infoLog(static_cast<std::size_t>(length > 1 ? length : 1));
+        glGetShaderInfoLog(stage, static_cast<GLsizei>(infoLog.size()), nullptr, infoLog.data());
 
-        return false;
+        std::cerr << "[SHADER ERROR] (" << name << "):" << std::endl << infoLog.data() << std::endl;
+
+        glDeleteShader(stage);
+
+        return 0u;
     }
 
-    return true;
+    return stage;
 }
 
-static bool CheckProgramLink(GLuint program) {
-    GLint success;
+static unsigned int LinkProgram(std::initializer_list<unsigned int> stages) {
+    const unsigned int program = glCreateProgram();
+
+    for (const unsigned int stage : stages) glAttachShader(program, stage);
+
+    glLinkProgram(program);
+
+    for (const unsigned int stage : stages) glDetachShader(program, stage);
+
+    GLint success = 0;
     glGetProgramiv(program, GL_LINK_STATUS, &success);
 
     if (!success) {
-        char infoLog[1024];
-        glGetProgramInfoLog(program, 1024, nullptr, infoLog);
+        GLint length = 0;
+        glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
 
-        std::cerr << "[PROGRAM LINK ERROR]:" << std::endl << infoLog << std::endl;
+        std::vector<char> infoLog(static_cast<std::size_t>(length > 1 ? length : 1));
+        glGetProgramInfoLog(program, static_cast<GLsizei>(infoLog.size()), nullptr, infoLog.data());
 
-        return false;
+        std::cerr << "[PROGRAM LINK ERROR]:" << std::endl << infoLog.data() << std::endl;
+
+        glDeleteProgram(program);
+
+        return 0u;
     }
 
-    return true;
+    return program;
 }
 
-#endif
+#pragma region Shader Base
+
+void ShaderBase::Release() noexcept {
+    if (!m_Handle) return;
+
+    if (s_CurrentlyBound == m_Handle) {
+        glUseProgram(0);
+        s_CurrentlyBound = 0u;
+    }
+
+    glDeleteProgram(m_Handle);
+
+    m_Handle = 0u;
+    m_Uniforms.Clear();
+}
+
+void ShaderBase::Adopt(unsigned int program) noexcept {
+    Release();
+
+    m_Handle = program;
+}
+
+void ShaderBase::Use() const {
+    if (s_CurrentlyBound == m_Handle) return;
+
+    glUseProgram(m_Handle);
+    s_CurrentlyBound = m_Handle;
+}
+
+#pragma region Shader
 
 Shader::Shader(std::string_view vertSource, std::string_view fragSource) {
     (void)LoadFromSource(vertSource, fragSource);
 }
 
-Shader::~Shader() {
-    if (m_Handle) glDeleteProgram(m_Handle);
-}
-
 bool Shader::LoadFromFile(const std::filesystem::path& vertFilepath, const std::filesystem::path& fragFilepath) {
     const bool success = LoadFromSource(ReadFile(vertFilepath), ReadFile(fragFilepath));
 
-#ifndef NDEBUG
     if (!success) {
         std::cerr << "[SHADER ERROR] failed to load " << vertFilepath.string() << " and " << fragFilepath.string() << std::endl;
     }
-#endif
 
     return success;
 }
 
 bool Shader::LoadFromSource(std::string_view vertSource, std::string_view fragSource) {
-    if (m_Handle) glDeleteProgram(m_Handle);
-    m_Uniforms.Clear();
+    const unsigned int vertexShader = CompileStage(GL_VERTEX_SHADER, vertSource, "VERTEX");
+    if (!vertexShader) return false;
 
-    // create objects
-    m_Handle = glCreateProgram();
+    const unsigned int fragmentShader = CompileStage(GL_FRAGMENT_SHADER, fragSource, "FRAGMENT");
 
-    Use();
-
-    const unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    const unsigned int fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-
-    // compile shaders
-    const std::string vertSrc(vertSource);
-    const char* vertexShaderSource = vertSrc.c_str();
-    glShaderSource(vertexShader, 1, &vertexShaderSource, nullptr);
-    glCompileShader(vertexShader);
-
-#ifndef NDEBUG
-    if (!CheckShaderCompile(vertexShader, "VERTEX")) {
+    if (!fragmentShader) {
         glDeleteShader(vertexShader);
-        glDeleteShader(fragmentShader);
-
         return false;
     }
-#endif
 
-    const std::string fragSrc(fragSource);
-    const char* fragmentShaderSource = fragSrc.c_str();
-    glShaderSource(fragmentShader, 1, &fragmentShaderSource, nullptr);
-    glCompileShader(fragmentShader);
+    const unsigned int program = LinkProgram({vertexShader, fragmentShader});
 
-#ifndef NDEBUG
-    if (!CheckShaderCompile(fragmentShader, "FRAGMENT")) {
-        glDeleteShader(vertexShader);
-        glDeleteShader(fragmentShader);
-
-        return false;
-    }
-#endif
-
-    // link shaders
-    glAttachShader(m_Handle, vertexShader);
-    glAttachShader(m_Handle, fragmentShader);
-    glLinkProgram(m_Handle);
-
-#ifndef NDEBUG
-    if (!CheckProgramLink(m_Handle)) {
-        glDeleteShader(vertexShader);
-        glDeleteShader(fragmentShader);
-        glDeleteProgram(m_Handle);
-        m_Handle = 0u;
-
-        return false;
-    }
-#endif
-
-    // cleanup
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-    Use();
+    // a failed load leaves the shader that was loaded before untouched
+    if (!program) return false;
+
+    Adopt(program);
 
     return true;
-}
-
-void Shader::Use() const {
-    glUseProgram(m_Handle);
 }
 
 #pragma region Compute Shader
@@ -155,64 +155,29 @@ ComputeShader::ComputeShader(std::string_view source) {
     (void)LoadFromSource(source);
 }
 
-ComputeShader::~ComputeShader() {
-    if (m_Handle) glDeleteProgram(m_Handle);
-}
-
 bool ComputeShader::LoadFromFile(const std::filesystem::path& filepath) {
     const bool success = LoadFromSource(ReadFile(filepath));
 
-#ifndef NDEBUG
-    if (!success) std::cerr << "[SHADER ERROR] failed to load " << filepath.string() << std::endl;
-#endif
+    if (!success) {
+        std::cerr << "[SHADER ERROR] failed to load " << filepath.string() << std::endl;
+    }
 
     return success;
 }
 
 bool ComputeShader::LoadFromSource(std::string_view source) {
-    if (m_Handle) glDeleteProgram(m_Handle);
-    m_Uniforms.Clear();
+    const unsigned int computeShader = CompileStage(GL_COMPUTE_SHADER, source, "COMPUTE");
+    if (!computeShader) return false;
 
-    // create objects
-    m_Handle = glCreateProgram();
+    const unsigned int program = LinkProgram({computeShader});
 
-    const unsigned int computeShader = glCreateShader(GL_COMPUTE_SHADER);
-
-    // compile shader
-    const std::string src(source);
-    const char* computeShaderSource = src.c_str();
-    glShaderSource(computeShader, 1, &computeShaderSource, nullptr);
-    glCompileShader(computeShader);
-
-#ifndef NDEBUG
-    if (!CheckShaderCompile(computeShader, "COMPUTE")) {
-        glDeleteShader(computeShader);
-        glDeleteProgram(m_Handle);
-        m_Handle = 0u;
-
-        return false;
-    }
-#endif
-
-    // link shader
-    glAttachShader(m_Handle, computeShader);
-    glLinkProgram(m_Handle);
-
-#ifndef NDEBUG
-    if (!CheckProgramLink(m_Handle)) {
-        glDeleteShader(computeShader);
-        glDeleteProgram(m_Handle);
-        m_Handle = 0u;
-
-        return false;
-    }
-#endif
-
-    // cleanup
     glDeleteShader(computeShader);
 
+    // a failed load leaves the shader that was loaded before untouched
+    if (!program) return false;
+
     int localSize[3] = {1, 1, 1};
-    glGetProgramiv(m_Handle, GL_COMPUTE_WORK_GROUP_SIZE, localSize);
+    glGetProgramiv(program, GL_COMPUTE_WORK_GROUP_SIZE, localSize);
 
     m_LocalSize = Vector3u(
         static_cast<unsigned int>(localSize[0]),
@@ -220,13 +185,9 @@ bool ComputeShader::LoadFromSource(std::string_view source) {
         static_cast<unsigned int>(localSize[2])
     );
 
-    Use();
+    Adopt(program);
 
     return true;
-}
-
-void ComputeShader::Use() const {
-    glUseProgram(m_Handle);
 }
 
 void ComputeShader::Dispatch(unsigned int x, unsigned int y, unsigned int z) const {

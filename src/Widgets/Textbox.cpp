@@ -68,15 +68,6 @@ std::size_t Textbox::findNextPosition(std::size_t position, int direction) const
     return position;
 }
 
-std::pair<std::size_t, std::size_t> Textbox::getSelectionRange() const {
-    return std::make_pair(
-        // left of selection
-        std::min(m_CursorPosition, m_SelectionAnchor),
-        // right of selection
-        std::max(m_CursorPosition, m_SelectionAnchor)
-    );
-}
-
 bool Textbox::hasSelection() const {
     return m_CursorPosition != m_SelectionAnchor;
 }
@@ -84,7 +75,7 @@ bool Textbox::hasSelection() const {
 void Textbox::deleteSelection() {
     if (!hasSelection()) return;
 
-    const auto [start, end] = getSelectionRange();
+    const auto [start, end] = GetSelection();
 
     // remove text in selection range
     m_Buffer.erase(m_Buffer.begin() + start, m_Buffer.begin() + end);
@@ -98,7 +89,7 @@ void Textbox::jumpCursorTo(std::size_t position) {
 void Textbox::surroundSelection(char left, char right) {
     if (!hasSelection()) return;
 
-    const auto [start, end] = getSelectionRange();
+    const auto [start, end] = GetSelection();
 
     m_Buffer.insert(m_Buffer.begin() + end, right);
     m_Buffer.insert(m_Buffer.begin() + start, left);
@@ -157,7 +148,7 @@ void Textbox::handleKeyEvent(Keyboard::Scancode key, bool controlPressed, bool s
     else if (key == Keyboard::Scancode::Left) {
         // move main cursor
         if (!shiftPressed && hasSelection()) {
-            m_CursorPosition = getSelectionRange().first;
+            m_CursorPosition = GetSelection().first;
         } else if (controlPressed) {
             m_CursorPosition = findNextPosition(m_CursorPosition, -1);
         } else if (m_CursorPosition > 0) {
@@ -171,7 +162,7 @@ void Textbox::handleKeyEvent(Keyboard::Scancode key, bool controlPressed, bool s
     else if (key == Keyboard::Scancode::Right) {
         // move main cursor
         if (!shiftPressed && hasSelection()) {
-            m_CursorPosition = getSelectionRange().second;
+            m_CursorPosition = GetSelection().second;
         } else if (controlPressed) {
             m_CursorPosition = findNextPosition(m_CursorPosition, 1);
         } else if (m_CursorPosition < m_Buffer.size()) {
@@ -294,6 +285,15 @@ void Textbox::Clear() {
 std::string Textbox::GetSelected() const {
     if (!hasSelection()) return "";
 
-    const auto [start, end] = getSelectionRange();
+    const auto [start, end] = GetSelection();
     return std::string{m_Buffer.begin() + start, m_Buffer.begin() + end};
+}
+
+std::pair<std::size_t, std::size_t> Textbox::GetSelection() const {
+    return std::make_pair(
+        // left of selection
+        std::min(m_CursorPosition, m_SelectionAnchor),
+        // right of selection
+        std::max(m_CursorPosition, m_SelectionAnchor)
+    );
 }

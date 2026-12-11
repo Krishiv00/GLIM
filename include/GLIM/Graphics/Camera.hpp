@@ -43,6 +43,8 @@ namespace gl {
 
         void SetPosition(Vector2f position);
 
+        void SetCenter(Vector2f center);
+
         void SetSize(Vector2f size);
 
         void SetRotation(float rotation);
@@ -57,6 +59,11 @@ namespace gl {
         [[nodiscard]]
         inline Vector2f GetPosition() const noexcept {
             return m_Position;
+        }
+
+        [[nodiscard]]
+        inline Vector2f GetCenter() const noexcept {
+            return m_Position + m_Size / 2.f;
         }
 
         [[nodiscard]]
@@ -104,7 +111,9 @@ namespace gl {
 
         void SetRotation(Vector2f rotation);
 
-        void SetFov(unsigned int fov);
+        void LookAt(Vector3f target);
+
+        void SetFov(float fov);
 
         void SetAspect(float aspect);
 

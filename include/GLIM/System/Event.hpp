@@ -3,6 +3,8 @@
 #include <optional>
 #include <variant>
 #include <type_traits>
+#include <vector>
+#include <filesystem>
 
 #include "GLIM/System/Vector2.hpp"
 #include "GLIM/System/Input.hpp"
@@ -48,6 +50,10 @@ namespace gl {
             Vector2i Delta;
         };
 
+        struct Dropped {
+            std::vector<std::filesystem::path> Files;
+        };
+
         struct MouseEntered {};
         struct MouseLeft {};
 
@@ -59,6 +65,7 @@ namespace gl {
             Resized,
             KeyPressed, KeyReleased, TextEntered,
             MouseButtonPressed, MouseButtonReleased, MouseWheelScrolled, MouseMoved,
+            Dropped,
             MouseEntered, MouseLeft,
             FocusGained, FocusLost
         >;

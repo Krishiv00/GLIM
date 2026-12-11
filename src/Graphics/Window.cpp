@@ -1,6 +1,8 @@
 #include <cassert>
 #include <stdexcept>
+#include <algorithm>
 #include <thread>
+#include <utility>
 
 #include "GLIM/Graphics/Window.hpp"
 #include "GLIM/System/Input.hpp"
@@ -144,6 +146,20 @@ void Window::registerEventCallbacks() {
             static_cast<float>(yoffset), Mouse::GetPosition(self->m_Handle)
         ));
     });
+
+    // file dropped
+    glfwSetDropCallback(m_Handle, [](GLFWwindow* w, int count, const char** paths) {
+        Window* self = static_cast<Window*>(glfwGetWindowUserPointer(w));
+
+        std::vector<std::filesystem::path> droppedFiles;
+        droppedFiles.reserve(static_cast<std::size_t>(count));
+
+        for (int i = 0; i < count; ++i) {
+            droppedFiles.push_back(paths[i]);
+        }
+
+        self->pushEvent(Event::Dropped(std::move(droppedFiles)));
+    });
 }
 
 Window::Window(
@@ -158,6 +174,45 @@ Window::~Window() {
         glfwDestroyWindow(m_Handle);
         glfwTerminate();
     }
+}
+
+Window::Window(Window&& other) noexcept
+    : m_Handle(std::exchange(other.m_Handle, nullptr)),
+    m_Fullscreen(other.m_Fullscreen), m_Vsync(other.m_Vsync), m_KeyRepeatEnabled(other.m_KeyRepeatEnabled),
+    m_LastSize(other.m_LastSize), m_LastPosition(other.m_LastPosition),
+    m_EventQueue(std::move(other.m_EventQueue)),
+    m_TargetFrameTime(other.m_TargetFrameTime), m_FrameClock(other.m_FrameClock) {
+    if (m_Handle) glfwSetWindowUserPointer(m_Handle, this);
+}
+
+Window& Window::operator=(Window&& other) noexcept {
+    if (this != &other) {
+        if (m_Handle) {
+            glfwDestroyWindow(m_Handle);
+            if (!other.m_Handle) glfwTerminate();
+        }
+
+        m_Handle = std::exchange(other.m_Handle, nullptr);
+
+        m_Fullscreen = other.m_Fullscreen;
+        m_Vsync = other.m_Vsync;
+        m_KeyRepeatEnabled = other.m_KeyRepeatEnabled;
+
+        m_LastSize = other.m_LastSize;
+        m_LastPosition = other.m_LastPosition;
+
+        m_EventQueue = std::move(other.m_EventQueue);
+
+        m_TargetFrameTime = other.m_TargetFrameTime;
+        m_FrameClock = other.m_FrameClock;
+
+        if (m_Handle) {
+            glfwSetWindowUserPointer(m_Handle, this);
+            glfwMakeContextCurrent(m_Handle);
+        }
+    }
+
+    return *this;
 }
 
 void Window::Create(
@@ -196,8 +251,8 @@ void Window::Create(
 
     // center on primary monitor
     SetPosition(Vector2i(
-        (desktopSize.x - width) / 2,
-        (desktopSize.y - height) / 2
+        (static_cast<int>(desktopSize.x) - static_cast<int>(width)) / 2,
+        (static_cast<int>(desktopSize.y) - static_cast<int>(height)) / 2
     ));
 
     glfwMakeContextCurrent(m_Handle);
@@ -224,12 +279,34 @@ void Window::Create(
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     glEnable(GL_PROGRAM_POINT_SIZE);
+    glfwSwapInterval(0);
 
     // init input devices
     Mouse::init(m_Handle);
 
     Clear();
     Display();
+}
+
+void Window::SetAspect(unsigned int num, unsigned int denom) {
+    assert(m_Handle && "window not created yet");
+
+    const bool enabled = num && denom;
+    glfwSetWindowAspectRatio(m_Handle,
+        enabled ? static_cast<int>(num) : GLFW_DONT_CARE,
+        enabled ? static_cast<int>(denom) : GLFW_DONT_CARE
+    );
+}
+
+void Window::SetLimits(Vector2u minSize, Vector2u maxSize) {
+    assert(m_Handle && "window not created yet");
+
+    glfwSetWindowSizeLimits(m_Handle,
+        minSize.x ? static_cast<int>(minSize.x) : GLFW_DONT_CARE,
+        minSize.y ? static_cast<int>(minSize.y) : GLFW_DONT_CARE,
+        maxSize.x ? static_cast<int>(maxSize.x) : GLFW_DONT_CARE,
+        maxSize.y ? static_cast<int>(maxSize.y) : GLFW_DONT_CARE
+    );
 }
 
 void Window::SetSize(Vector2u size) {
@@ -243,10 +320,11 @@ void Window::SetPosition(Vector2i position) {
 }
 
 void Window::SetMetadata(const std::string& metadata) {
+    assert(m_Handle && "window not created yet");
+
     std::string title = glfwGetWindowTitle(m_Handle);
 
     std::size_t separatorPos = title.find(" | ");
-
     if (separatorPos != std::string::npos) {
         title = title.substr(0, separatorPos);
     }
@@ -257,10 +335,51 @@ void Window::SetMetadata(const std::string& metadata) {
 }
 
 void Window::SetTitle(const std::string& title) {
+    assert(m_Handle && "window not created yet");
+
     glfwSetWindowTitle(m_Handle, title.c_str());
 }
 
+void Window::SetMouseCaptured(bool captured) {
+    assert(m_Handle && "window not created yet");
+
+    glfwSetInputMode(m_Handle, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+
+    if (glfwRawMouseMotionSupported()) {
+        glfwSetInputMode(m_Handle, GLFW_RAW_MOUSE_MOTION, captured ? GLFW_TRUE : GLFW_FALSE);
+    }
+
+    Mouse::s_LastPosition = Mouse::GetPosition(m_Handle);
+}
+
+bool Window::IsMouseCaptured() const {
+    assert(m_Handle && "window not created yet");
+    return glfwGetInputMode(m_Handle, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
+}
+
+void Window::SetOpacity(float opacity) {
+    assert(m_Handle && "window not created yet");
+    glfwSetWindowOpacity(m_Handle, std::clamp(opacity, 0.f, 1.f));
+}
+
+void Window::SetAlwaysOnTop(bool alwaysOnTop) {
+    assert(m_Handle && "window not created yet");
+    glfwSetWindowAttrib(m_Handle, GLFW_FLOATING, alwaysOnTop ? GLFW_TRUE : GLFW_FALSE);
+}
+
+void Window::SetBorderless(bool borderless) {
+    assert(m_Handle && "window not created yet");
+    glfwSetWindowAttrib(m_Handle, GLFW_DECORATED, borderless ? GLFW_FALSE : GLFW_TRUE);
+}
+
+void Window::RequestAttention() {
+    assert(m_Handle && "window not created yet");
+    glfwRequestWindowAttention(m_Handle);
+}
+
 void Window::SetMouseVisible(bool visible) {
+    assert(m_Handle && "window not created yet");
+
     glfwSetInputMode(
         m_Handle, GLFW_CURSOR,
         visible ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_HIDDEN
@@ -305,6 +424,25 @@ void Window::SetFullscreen(bool fullscreen) {
     m_Fullscreen = fullscreen;
 
     glfwSwapInterval(m_Vsync);
+}
+
+void Window::ToggleFullscreen() {
+    SetFullscreen(!m_Fullscreen);
+}
+
+void Window::Maximize() {
+    assert(m_Handle && "window not created yet");
+    glfwMaximizeWindow(m_Handle);
+}
+
+void Window::Minimize() {
+    assert(m_Handle && "window not created yet");
+    glfwIconifyWindow(m_Handle);
+}
+
+void Window::Restore() {
+    assert(m_Handle && "window not created yet");
+    glfwRestoreWindow(m_Handle);
 }
 
 std::optional<Event> Window::PollEvents() {
@@ -356,6 +494,15 @@ Vector2u Window::GetSize() const {
     return Vector2i(static_cast<unsigned int>(w), static_cast<unsigned int>(h));
 }
 
+Vector2u Window::GetFramebufferSize() const {
+    assert(m_Handle && "window not created yet");
+
+    int w, h;
+    glfwGetFramebufferSize(m_Handle, &w, &h);
+
+    return Vector2u(static_cast<unsigned int>(w), static_cast<unsigned int>(h));
+}
+
 Vector2i Window::GetPosition() const {
     assert(m_Handle && "window not created yet");
 
@@ -365,7 +512,7 @@ Vector2i Window::GetPosition() const {
     return Vector2i(x, y);
 }
 
-bool Window::isOpen() const {
+bool Window::IsOpen() const {
     assert(m_Handle && "window not created yet");
     return !glfwWindowShouldClose(m_Handle);
 }

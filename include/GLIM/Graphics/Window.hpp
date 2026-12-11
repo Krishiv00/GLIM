@@ -1,6 +1,7 @@
 #pragma once
 
 #include <queue>
+#include <utility>
 
 #include "GL/glew.h"
 #include "GLFW/glfw3.h"
@@ -60,10 +61,17 @@ namespace gl {
         Window(const Window&) = delete;
         Window& operator=(const Window&) = delete;
 
+        Window(Window&& other) noexcept;
+        Window& operator=(Window&& other) noexcept;
+
         void Create(
             unsigned int width, unsigned int height, const char* title, Mode mode,
             Style style = Style::Default, State state = State::Windowed
         );
+
+        void SetAspect(unsigned int num, unsigned int denom);
+
+        void SetLimits(gl::Vector2u minSize, gl::Vector2u maxSize);
 
         void SetSize(Vector2u size);
 
@@ -75,6 +83,19 @@ namespace gl {
 
         void SetMouseVisible(bool visible);
 
+        void SetMouseCaptured(bool captured);
+
+        [[nodiscard]]
+        bool IsMouseCaptured() const;
+
+        void SetOpacity(float opacity);
+
+        void SetAlwaysOnTop(bool alwaysOnTop);
+
+        void SetBorderless(bool borderless);
+
+        void RequestAttention();
+
         void SetFramerateLimit(unsigned int fps);
 
         void SetVsync(bool vsync);
@@ -82,6 +103,14 @@ namespace gl {
         void SetKeyRepeatEnabled(bool state);
 
         void SetFullscreen(bool fullscreen);
+
+        void ToggleFullscreen();
+
+        void Maximize();
+
+        void Minimize();
+
+        void Restore();
 
         [[nodiscard]]
         std::optional<Event> PollEvents();
@@ -96,10 +125,13 @@ namespace gl {
         Vector2u GetSize() const;
 
         [[nodiscard]]
+        Vector2u GetFramebufferSize() const;
+
+        [[nodiscard]]
         Vector2i GetPosition() const;
 
         [[nodiscard]]
-        bool isOpen() const;
+        bool IsOpen() const;
 
         [[nodiscard]]
         inline bool GetVsync() const noexcept {

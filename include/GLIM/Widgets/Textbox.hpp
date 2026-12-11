@@ -11,7 +11,6 @@ namespace gl::Widgets {
     private:
         std::size_t findNextPosition(std::size_t position, int direction) const;
 
-        std::pair<std::size_t, std::size_t> getSelectionRange() const;
         bool hasSelection() const;
         void deleteSelection();
         void jumpCursorTo(std::size_t position);
@@ -38,8 +37,16 @@ namespace gl::Widgets {
         std::string GetSelected() const;
 
         [[nodiscard]]
+        std::pair<std::size_t, std::size_t> GetSelection() const;
+
+        [[nodiscard]]
         inline const std::string& GetString() const noexcept {
             return m_Buffer;
+        }
+
+        [[nodiscard]]
+        inline std::size_t GetCursorPosition() const noexcept {
+            return m_CursorPosition;
         }
     };
 }

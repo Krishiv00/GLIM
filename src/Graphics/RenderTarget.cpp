@@ -8,7 +8,7 @@ RenderTarget::~RenderTarget() {
     Release();
 }
 
-bool RenderTarget::Create(unsigned int width, unsigned int height, Format format, bool mipmaps) {
+bool RenderTarget::Create(unsigned int width, unsigned int height, Format format, bool mipmaps, bool depth) {
     Release();
 
     if (width == 0u || height == 0u) return false;
@@ -32,6 +32,12 @@ bool RenderTarget::Create(unsigned int width, unsigned int height, Format format
     glCreateFramebuffers(1, &m_Framebuffer);
     glNamedFramebufferTexture(m_Framebuffer, GL_COLOR_ATTACHMENT0, m_Texture, 0);
 
+    if (depth) {
+        glCreateRenderbuffers(1, &m_Depth);
+        glNamedRenderbufferStorage(m_Depth, GL_DEPTH_COMPONENT24, width, height);
+        glNamedFramebufferRenderbuffer(m_Framebuffer, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_Depth);
+    }
+
     m_Width = width;
     m_Height = height;
 
@@ -47,20 +53,32 @@ bool RenderTarget::Create(unsigned int width, unsigned int height, Format format
 void RenderTarget::Release() {
     if (m_Framebuffer) glDeleteFramebuffers(1, &m_Framebuffer);
     if (m_Texture) glDeleteTextures(1, &m_Texture);
+    if (m_Depth) glDeleteRenderbuffers(1, &m_Depth);
 
     m_Framebuffer = 0u;
     m_Texture = 0u;
+    m_Depth = 0u;
     m_Width = 0u;
     m_Height = 0u;
 }
 
 void RenderTarget::Bind() const {
+    if (!s_Active) {
+        glGetIntegerv(GL_VIEWPORT, s_SavedViewport);
+        s_Active = true;
+    }
+
     glBindFramebuffer(GL_FRAMEBUFFER, m_Framebuffer);
     glViewport(0, 0, static_cast<GLsizei>(m_Width), static_cast<GLsizei>(m_Height));
 }
 
 void RenderTarget::Unbind() {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    if (s_Active) {
+        glViewport(s_SavedViewport[0], s_SavedViewport[1], s_SavedViewport[2], s_SavedViewport[3]);
+        s_Active = false;
+    }
 }
 
 void RenderTarget::BindTexture(unsigned int unit) const {
@@ -73,6 +91,11 @@ void RenderTarget::GenerateMipmaps() const {
 
 void RenderTarget::Clear(glm::vec4 color) const {
     glClearNamedFramebufferfv(m_Framebuffer, GL_COLOR, 0, &color.x);
+
+    if (m_Depth) {
+        const float depth = 1.f;
+        glClearNamedFramebufferfv(m_Framebuffer, GL_DEPTH, 0, &depth);
+    }
 }
 
 void RenderTarget::BlitToWindow() const {

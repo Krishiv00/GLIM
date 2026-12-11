@@ -20,15 +20,14 @@ using namespace gl;
 #pragma region Camera 2D
 
 void Camera2D::updateVpMatrix() {
-    const float w = m_Size.x / m_Zoom;
-    const float h = m_Size.y / m_Zoom;
+    const glm::mat4 projMat = glm::ortho(0.f, m_Size.x, m_Size.y, 0.f);
 
-    const glm::mat4 projMat = glm::ortho(0.f, w, h, 0.f);
+    const Vector2f halfSize = m_Size / 2.f;
 
-    const glm::mat4 viewMat = glm::rotate(
-        glm::translate(glm::mat4(1.f), glm::vec3(ToGlm(-m_Position), 0.f)),
-        -m_Rotation, glm::vec3(0.f, 0.f, 1.f)
-    );
+    glm::mat4 viewMat = glm::translate(glm::mat4(1.f), glm::vec3(ToGlm(halfSize), 0.f));
+    viewMat = glm::scale(viewMat, glm::vec3(m_Zoom, m_Zoom, 1.f));
+    viewMat = glm::rotate(viewMat, -m_Rotation, glm::vec3(0.f, 0.f, 1.f));
+    viewMat = glm::translate(viewMat, glm::vec3(ToGlm(-(m_Position + halfSize)), 0.f));
 
     m_VPMat = projMat * viewMat;
 }
@@ -51,7 +50,7 @@ void Camera2D::Move(Vector2f delta) {
 }
 
 void Camera2D::Rotate(float delta) {
-    m_Rotation = std::fmodf(m_Rotation + delta, glm::radians(360.f));
+    m_Rotation = std::fmod(m_Rotation + delta, glm::radians(360.f));
 
     updateVpMatrix();
 }
@@ -68,6 +67,12 @@ void Camera2D::SetPosition(Vector2f position) {
     updateVpMatrix();
 }
 
+void Camera2D::SetCenter(Vector2f center) {
+    m_Position = center - m_Size / 2.f;
+
+    updateVpMatrix();
+}
+
 void Camera2D::SetSize(Vector2f size) {
     m_Size = size;
 
@@ -75,7 +80,7 @@ void Camera2D::SetSize(Vector2f size) {
 }
 
 void Camera2D::SetRotation(float rotation) {
-    m_Rotation = std::fmodf(rotation, glm::radians(360.f));
+    m_Rotation = std::fmod(rotation, glm::radians(360.f));
 
     updateVpMatrix();
 }
@@ -89,7 +94,7 @@ void Camera2D::SetZoom(float zoom) {
 #pragma region Camera 3D
 
 void Camera3D::clampRotation() {
-    m_Rotation.x = std::fmodf(m_Rotation.x, glm::radians<float>(360.f));
+    m_Rotation.x = std::fmod(m_Rotation.x, glm::radians<float>(360.f));
     m_Rotation.y = glm::clamp(m_Rotation.y, -MaxPitch, MaxPitch);
 }
 
@@ -157,7 +162,20 @@ void Camera3D::SetRotation(Vector2f rotation) {
     updateVpMatrix();
 }
 
-void Camera3D::SetFov(unsigned int fov) {
+void Camera3D::LookAt(Vector3f target) {
+    const Vector3f direction = target - m_Position;
+    if (direction.LengthSquared() <= 0.f) return;
+
+    const Vector3f d = direction.Normalize();
+
+    m_Rotation = Vector2f(std::atan2(d.z, d.x), std::asin(glm::clamp(d.y, -1.f, 1.f)));
+
+    clampRotation();
+    updateForward();
+    updateVpMatrix();
+}
+
+void Camera3D::SetFov(float fov) {
     m_FOV = glm::radians<float>(fov);
 
     updateVpMatrix();
