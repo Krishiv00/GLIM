@@ -55,4 +55,4 @@ It covers installation, a guided first window, every class, an SFML migration ta
 
 Nothing else to install: run `make` in the GLIM folder and it downloads and builds GLFW, GLEW, GLM, stb_image, minimp3 and OpenAL into GLIM's own libraries. Then link only `-lglim-graphics -lglim-system` (and `audio` / `widgets` if you use them).
 
-Build and linking instructions: [Installation and linking](https://krishiv00.github.io/GLIM/#installation).
+Build and linking instructions: [Installation and linking](https://krishiv00.github.io/GLIM/installation).

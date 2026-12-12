@@ -55,31 +55,6 @@ glNamedBufferSubData(ubo, 0, sizeof(Lights), &lights);
 glDeleteBuffers(1, &ubo);
 ```
 
-## Example: render target with depth
-
-`RenderTarget` is color-only. For a depth-tested offscreen 3D pass, create a framebuffer yourself:
-
-```cpp
-GLuint fbo, color, depth;
-glCreateFramebuffers(1, &fbo);
-glCreateTextures(GL_TEXTURE_2D, 1, &color);
-glTextureStorage2D(color, 1, GL_RGBA8, 1280, 720);
-glCreateRenderbuffers(1, &depth);
-glNamedRenderbufferStorage(depth, GL_DEPTH_COMPONENT24, 1280, 720);
-glNamedFramebufferTexture(fbo, GL_COLOR_ATTACHMENT0, color, 0);
-glNamedFramebufferRenderbuffer(fbo, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
-
-// render
-glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-glViewport(0, 0, 1280, 720);
-glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-// ... draw the 3D scene with GLIM objects ...
-glBindFramebuffer(GL_FRAMEBUFFER, 0);
-// restore the viewport to the window's framebuffer size
-```
-
-The `color` texture can then be sampled with `glBindTextureUnit(0, color)` in a post-processing pass.
-
 ## Example: render state toggles
 
 ```cpp

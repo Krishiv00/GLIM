@@ -1,5 +1,7 @@
 # Clock and Profiler
 
+`gl::Clock` measures delta time and elapsed time, and `gl::Profiler` reports FPS and frame timing.
+
 ```cpp
 #include "GLIM/Graphics.hpp"   // includes System/Clock.hpp and Profiler.hpp
 ```

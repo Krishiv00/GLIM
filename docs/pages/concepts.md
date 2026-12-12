@@ -1,6 +1,6 @@
 # Core concepts
 
-The rules below apply to every class in GLIM.
+The conventions that apply to every class in GLIM: naming and units, coordinate systems, ownership and lifetime, error handling and the frame lifecycle.
 
 ## Naming and units
 
