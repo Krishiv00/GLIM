@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clock and Profiler - GLIM Docs</title>
+  <meta name="description" content="gl::Clock measures delta time and elapsed time, and gl::Profiler reports FPS and frame timing.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/time/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time" class="current" aria-current="page">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="clock-and-profiler">Clock and Profiler</h1>
+<p><code>gl::Clock</code> measures delta time and elapsed time, and <code>gl::Profiler</code> reports FPS and frame timing.</p>
+<pre><code class="language-cpp">#include "GLIM/Graphics.hpp"   // includes System/Clock.hpp and Profiler.hpp
+</code></pre>
+<h2 id="clock">Clock<a class="anchor" href="#clock" aria-label="Link to this section">#</a></h2>
+<p>A stopwatch that starts when it is created. Time is returned in <strong>seconds</strong> as a <code>float</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>float GetElapsedTime() const</code></td>
+<td>Seconds since the clock started or was last restarted</td>
+</tr>
+<tr>
+<td><code>float Restart()</code></td>
+<td>Returns the elapsed seconds <strong>and</strong> starts counting from zero</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">gl::Clock clock;
+
+while (window.IsOpen()) {
+    const float dt = clock.Restart();
+}
+</code></pre>
+<h2 id="profiler">Profiler<a class="anchor" href="#profiler" aria-label="Link to this section">#</a></h2>
+<p>Counts frames and reports the average FPS over a time interval.</p>
+<pre><code class="language-cpp">gl::Profiler profiler(1.f);   // report once per second
+
+while (window.IsOpen()) {
+    if (profiler.Tick()) {
+        window.SetMetadata("FPS: " + std::to_string(profiler.GetAverageFPS()));
+    }
+}
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Profiler()</code></td>
+<td>Interval of 1 second</td>
+</tr>
+<tr>
+<td><code>explicit Profiler(float interval)</code></td>
+<td>Interval in seconds</td>
+</tr>
+<tr>
+<td><code>bool Tick()</code></td>
+<td>Call <strong>once per frame</strong>. Returns <code>true</code> when an interval has just finished and the average was updated.</td>
+</tr>
+<tr>
+<td><code>unsigned int GetAverageFPS() const</code></td>
+<td>The average from the last finished interval (<code>0</code> before the first one)</td>
+</tr>
+</tbody></table></div>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../math/"><small>Previous</small>Vectors and colors</a><a class="next" href="../shader/"><small>Next</small>Shaders</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#clock" data-id="clock">Clock</a><a href="#profiler" data-id="profiler">Profiler</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

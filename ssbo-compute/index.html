@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSBO and compute - GLIM Docs</title>
+  <meta name="description" content="Shader Storage Buffer Objects (SSBOs) are big read/write buffers a shader can use, and compute shaders are programs that run on the GPU without drawing anything. Together they let you run simulations, particle systems and data processing on the GPU. GLIM wraps buffers (SSBO), compute programs...">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/ssbo-compute/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute" class="current" aria-current="page">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="ssbo-and-compute">SSBO and compute</h1>
+<p>Shader Storage Buffer Objects (SSBOs) are big read/write buffers a shader can use, and compute shaders are programs that run on the GPU without drawing anything. Together they let you run simulations, particle systems and data processing on the GPU. GLIM wraps buffers (<code>SSBO</code>), compute programs (<code>ComputeShader</code>) and the memory barriers between them.</p>
+<pre><code class="language-cpp">#include "GLIM/Graphics.hpp"
+</code></pre>
+<h2 id="ssbo">SSBO<a class="anchor" href="#ssbo" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">std::vector&lt;Particle&gt; particles = ...;
+
+gl::SSBO buffer(0);          // binding point 0
+buffer.Upload(particles);    // creates the buffer, uploads, binds it at point 0
+</code></pre>
+<pre><code class="language-glsl">layout(std430, binding = 0) buffer Particles {
+    Particle particles[];
+};
+</code></pre>
+<p>The <code>binding</code> number in GLSL must equal the number passed to the <code>SSBO</code> constructor (or <code>SetBinding</code>).</p>
+<h3 id="members">Members<a class="anchor" href="#members" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SSBO()</code> / <code>SSBO(unsigned int binding)</code></td>
+<td>Default binding is <code>0</code></td>
+</tr>
+<tr>
+<td><code>void Upload(const void* data, size_t bytes)</code></td>
+<td>Create or <strong>reallocate</strong> the buffer with this data, then bind it</td>
+</tr>
+<tr>
+<td><code>void Upload(const std::vector&lt;T&gt;&amp; data)</code></td>
+<td>Same, for a vector</td>
+</tr>
+<tr>
+<td><code>void Allocate(size_t bytes)</code></td>
+<td>Reserve <code>bytes</code>, zero-filled</td>
+</tr>
+<tr>
+<td><code>void Update(const void* data, size_t bytes, size_t offset = 0)</code></td>
+<td>Overwrite part of the existing buffer without reallocating</td>
+</tr>
+<tr>
+<td><code>void Download(void* data, size_t bytes, size_t offset = 0) const</code></td>
+<td>Copy data back to the CPU</td>
+</tr>
+<tr>
+<td><code>void Clear()</code></td>
+<td>Fill the whole buffer with zero</td>
+</tr>
+<tr>
+<td><code>void Bind() const</code></td>
+<td>Bind to its binding point again</td>
+</tr>
+<tr>
+<td><code>void SetBinding(unsigned int)</code> / <code>GetBinding()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>unsigned int GetId() const</code></td>
+<td>The raw buffer object</td>
+</tr>
+<tr>
+<td><code>size_t GetSize() const</code></td>
+<td>Size in bytes</td>
+</tr>
+</tbody></table></div>
+<p>Which to use:</p>
+<ul>
+<li><code>Upload</code> for the first fill, or when the size changes.</li>
+<li><code>Update</code> for per-frame changes of an existing buffer. It is cheaper because it doesn't reallocate.</li>
+<li><code>Download</code> for reading results back. It waits for the GPU to finish, so don't call it every frame in performance-critical code.</li>
+</ul>
+<div class="callout warning"><p class="callout-title">Warning</p>
+<p><strong>Struct layout</strong>: GLSL <code>std430</code> rules apply, and they differ from C++. A <code>vec3</code> is aligned to 16 bytes, so a C++ struct <code>{ Vector3f pos; float radius; }</code> happens to match (the float fills the gap) but <code>{ Vector3f a; Vector3f b; }</code> does not. Use <code>vec4</code> / <code>float</code> padding fields, and <code>static_assert(sizeof(MyStruct) == expectedSize)</code> to catch mistakes.</p>
+</div>
+<h2 id="computeshader">ComputeShader<a class="anchor" href="#computeshader" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">gl::ComputeShader compute(R"(
+    #version 460 core
+    layout(local_size_x = 64) in;                   // 64 threads per work group
+
+    struct Particle { vec2 position; vec2 velocity; };
+    layout(std430, binding = 0) buffer Particles { Particle particles[]; };
+
+    uniform float u_DeltaTime;
+    uniform uint  u_Count;
+
+    void main() {
+        uint i = gl_GlobalInvocationID.x;
+        if (i &gt;= u_Count) return;                   // needed: the dispatch is rounded up
+        particles[i].position += particles[i].velocity * u_DeltaTime;
+    }
+)");
+</code></pre>
+<h3 id="dispatching">Dispatching<a class="anchor" href="#dispatching" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-cpp">compute.SetUniform&lt;float&gt;("u_DeltaTime", dt);
+compute.SetUniform&lt;unsigned int&gt;("u_Count", count);
+
+compute.DispatchThreads(count);                         // one thread per particle
+gl::Barrier(gl::BarrierType::Storage);                  // make the writes visible
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Dispatch(x, y = 1, z = 1)</code></td>
+<td>Launch exactly <code>x * y * z</code> <strong>work groups</strong></td>
+</tr>
+<tr>
+<td><code>DispatchThreads(x, y = 1, z = 1)</code></td>
+<td>Launch enough work groups to cover <code>x * y * z</code> <strong>threads</strong>, rounding up by the shader's <code>local_size</code>. This is the one you usually want.</td>
+</tr>
+<tr>
+<td><code>Vector3u GetLocalSize() const</code></td>
+<td>The <code>local_size</code> read from the shader</td>
+</tr>
+</tbody></table></div>
+<p>Because <code>DispatchThreads</code> rounds up, the last group can contain extra threads. Always bounds-check <code>gl_GlobalInvocationID</code> in the shader, as the example does.</p>
+<p>Other members: <code>ComputeShader()</code>, <code>explicit ComputeShader(std::string_view source)</code>, <code>bool LoadFromSource(source)</code> and <code>bool LoadFromFile(path)</code> (both <code>[[nodiscard]]</code>, same error reporting as <a href="../shader/#errors-and-reloading">Shader</a>), <code>Use()</code>, <code>SetUniform&lt;T&gt;(name, args...)</code> (same types as <code>Shader</code>), <code>GetId()</code>.</p>
+<p><code>Dispatch</code> and <code>SetUniform</code> bind the program themselves.</p>
+<h2 id="memory-barriers">Memory barriers<a class="anchor" href="#memory-barriers" aria-label="Link to this section">#</a></h2>
+<p>After a compute shader writes to a buffer or image, the GPU may not have finished or flushed the writes when the next command runs. Insert a barrier that names how the data will be used next:</p>
+<pre><code class="language-cpp">gl::Barrier(gl::BarrierType::Storage);
+gl::Barrier(gl::BarrierType::Storage | gl::BarrierType::VertexAttributes);   // combine with |
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>gl::BarrierType</code></th>
+<th>Use it before...</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Storage</code></td>
+<td>another shader reads or writes an SSBO</td>
+</tr>
+<tr>
+<td><code>VertexAttributes</code></td>
+<td>drawing with the buffer as vertex data (<code>VertexArray::Draw(ssbo)</code>)</td>
+</tr>
+<tr>
+<td><code>Image</code></td>
+<td>accessing a <code>GpuTexture</code> image again</td>
+</tr>
+<tr>
+<td><code>TextureFetch</code></td>
+<td>sampling a texture the compute shader wrote</td>
+</tr>
+<tr>
+<td><code>BufferUpdate</code></td>
+<td>reading the buffer on the CPU (<code>Download</code> also does this itself)</td>
+</tr>
+<tr>
+<td><code>All</code></td>
+<td>anything (simplest, slowest)</td>
+</tr>
+</tbody></table></div>
+<h2 id="putting-it-together-gpu-particles">Putting it together: GPU particles<a class="anchor" href="#putting-it-together-gpu-particles" aria-label="Link to this section">#</a></h2>
+<p>A compute shader moves particles, and the same buffer is drawn as points. See the full code in <a href="../recipes/#gpu-particles">Recipes</a>.</p>
+<p>Flow each frame:</p>
+<pre><code class="language-plaintext">compute.SetUniform(...) -&gt; compute.DispatchThreads(count)
+Barrier(Storage | VertexAttributes)
+shader.Use() -&gt; SetUniform("u_Camera", ...) -&gt; layout.Draw(buffer)
+</code></pre>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../render-target/"><small>Previous</small>RenderTarget</a><a class="next" href="../shapes/"><small>Next</small>Shapes and collision</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#ssbo" data-id="ssbo">SSBO</a><a class="sub" href="#members" data-id="members">Members</a><a href="#computeshader" data-id="computeshader">ComputeShader</a><a class="sub" href="#dispatching" data-id="dispatching">Dispatching</a><a href="#memory-barriers" data-id="memory-barriers">Memory barriers</a><a href="#putting-it-together-gpu-particles" data-id="putting-it-together-gpu-particles">Putting it together: GPU particles</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

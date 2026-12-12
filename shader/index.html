@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shaders - GLIM Docs</title>
+  <meta name="description" content="gl::Shader compiles and links a vertex + fragment shader pair and gives you a typed way to set uniforms. gl::ComputeShader does the same for compute programs (see SSBO and compute). Both derive from ShaderBase, which holds everything they share: the program object, Use(), SetUniform and GetId().">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/shader/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader" class="current" aria-current="page">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="shaders">Shaders</h1>
+<p><code>gl::Shader</code> compiles and links a vertex + fragment shader pair and gives you a typed way to set uniforms. <code>gl::ComputeShader</code> does the same for compute programs (see <a href="../ssbo-compute/">SSBO and compute</a>). Both derive from <code>ShaderBase</code>, which holds everything they share: the program object, <code>Use()</code>, <code>SetUniform</code> and <code>GetId()</code>.</p>
+<pre><code class="language-cpp">#include "GLIM/Graphics.hpp"
+</code></pre>
+<h2 id="loading">Loading<a class="anchor" href="#loading" aria-label="Link to this section">#</a></h2>
+<p>Shaders are created from GLSL <strong>source strings</strong>:</p>
+<pre><code class="language-cpp">gl::Shader shader(
+    // vertex shader code
+    R"(
+        #version 460 core
+
+        layout(location = 0) in vec2 a_Position;
+        layout(location = 1) in vec3 a_Color;
+
+        uniform mat4 u_Camera;
+
+        out vec3 v_Color;
+
+        void main() {
+            v_Color = a_Color;
+            gl_Position = u_Camera * vec4(a_Position, 0.0, 1.0);
+        }
+    )",
+
+    // fragment shader code
+    R"(
+        #version 460 core
+
+        in vec3 v_Color;
+
+        out vec4 FragColor;
+
+        void main() {
+            FragColor = vec4(v_Color, 1.0);
+        }
+    )"
+);
+</code></pre>
+<p>To keep GLSL in files, load it with <code>LoadFromFile</code>:</p>
+<pre><code class="language-cpp">gl::Shader shader;
+
+if (!shader.LoadFromFile("shaders/basic.vert", "shaders/basic.frag")) {
+    // compile or link error, the log is on std::cerr
+}
+</code></pre>
+<p>Paths are relative to the program's working directory. A file that can't be opened throws <code>std::runtime_error</code>.</p>
+<p>The GLSL version must match the 4.6 core context: <code>#version 460 core</code> (or any version from <code>330 core</code> up).</p>
+<h3 id="errors-and-reloading">Errors and reloading<a class="anchor" href="#errors-and-reloading" aria-label="Link to this section">#</a></h3>
+<p>Compile and link errors are always reported, in debug and release builds. The log is printed to <code>std::cerr</code> (<code>[SHADER ERROR] (VERTEX): ...</code> or <code>[PROGRAM LINK ERROR]: ...</code>) and the load function returns <code>false</code>.</p>
+<p>Loading again on an existing shader replaces the program and clears its uniform cache. If the new source fails, the previous program is <strong>kept</strong>, so a bad edit during hot-reload doesn't break a working shader.</p>
+<pre><code class="language-cpp">if (key-&gt;Scancode == gl::Keyboard::Scancode::F5) {
+    (void)shader.LoadFromFile("shaders/basic.vert", "shaders/basic.frag");
+}
+</code></pre>
+<p>The constructor ignores the result of loading, so use <code>LoadFromSource</code> / <code>LoadFromFile</code> when you need to check it.</p>
+<h2 id="using-a-shader">Using a shader<a class="anchor" href="#using-a-shader" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">shader.Use();                             // bind the program
+shader.SetUniform("u_Camera", camera);
+shader.SetUniform&lt;float&gt;("u_Time", time);
+vertices.Draw();
+</code></pre>
+<p><code>Use()</code> binds the program, and does nothing if it is already the bound one. <code>SetUniform</code> calls <code>Use()</code> itself, so a uniform always reaches the correct program, whichever shader was bound before.</p>
+<div class="callout note"><p class="callout-title">Note</p>
+<p>The "already bound" check is GLIM's own bookkeeping. If you bind a program with raw <code>glUseProgram</code>, call <code>gl::Shader::InvalidateBinding()</code> afterwards so the next <code>Use()</code> binds again. See <a href="../raw-opengl/">Using raw OpenGL</a>.</p>
+</div>
+<h2 id="setting-uniforms">Setting uniforms<a class="anchor" href="#setting-uniforms" aria-label="Link to this section">#</a></h2>
+<p><code>SetUniform&lt;T&gt;(name, args...)</code> picks the right <code>glUniform*</code> call from <code>T</code> and the number of arguments.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>GLSL uniform type</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SetUniform&lt;float&gt;("u", x)</code></td>
+<td><code>float</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;float&gt;("u", x, y)</code></td>
+<td><code>vec2</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;float&gt;("u", x, y, z)</code></td>
+<td><code>vec3</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;float&gt;("u", x, y, z, w)</code></td>
+<td><code>vec4</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;int&gt;("u", i)</code></td>
+<td><code>int</code>, <code>sampler2D</code> (the texture unit)</td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;int&gt;("u", x, y)</code> / <code>(x, y, z)</code> / <code>(x, y, z, w)</code></td>
+<td><code>ivec2</code> / <code>ivec3</code> / <code>ivec4</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;unsigned int&gt;("u", ...)</code> with 1 to 4 values</td>
+<td><code>uint</code>, <code>uvec2</code>, <code>uvec3</code>, <code>uvec4</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;bool&gt;("u", b)</code></td>
+<td><code>bool</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;gl::Vector2f&gt;("u", v)</code> / <code>SetUniform&lt;glm::vec2&gt;("u", v)</code></td>
+<td><code>vec2</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;gl::Vector3f&gt;("u", v)</code> / <code>SetUniform&lt;glm::vec3&gt;("u", v)</code></td>
+<td><code>vec3</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;glm::vec4&gt;("u", v)</code> / <code>SetUniform&lt;gl::Color&gt;("u", c)</code></td>
+<td><code>vec4</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;glm::mat3&gt;("u", m)</code></td>
+<td><code>mat3</code></td>
+</tr>
+<tr>
+<td><code>SetUniform&lt;glm::mat4&gt;("u", m)</code></td>
+<td><code>mat4</code></td>
+</tr>
+<tr>
+<td><code>SetUniform("u", camera)</code></td>
+<td><code>mat4</code>, the camera's view-projection matrix (<code>Shader</code> only)</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">shader.SetUniform&lt;float&gt;("u_Time", clock.GetElapsedTime());
+shader.SetUniform&lt;gl::Color&gt;("u_Tint", gl::Color(1.f, 0.5f, 0.2f));
+shader.SetUniform&lt;gl::Vector3f&gt;("u_LightPos", lightPosition);
+shader.SetUniform&lt;glm::mat4&gt;("u_Model", model);
+shader.SetUniform&lt;int&gt;("u_Texture", 0);     // sampler reads texture unit 0
+shader.SetUniform("u_Camera", camera);
+</code></pre>
+<ul>
+<li>Uniform locations are cached by name.</li>
+<li>A name that doesn't exist in the shader is <strong>silently ignored</strong>. The GLSL compiler removes uniforms that are not used, so a typo and an unused uniform look the same.</li>
+<li>Uniform arrays, <code>mat2</code> and <code>double</code> uniforms are not covered by <code>SetUniform</code>. Use OpenGL directly: <code>glUniform1fv(glGetUniformLocation(shader.GetId(), "u_Weights"), 8, weights);</code>. The shader must be bound first (<code>shader.Use()</code>).</li>
+</ul>
+<h2 id="member-reference">Member reference<a class="anchor" href="#member-reference" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Shader()</code></td>
+<td>Empty shader</td>
+</tr>
+<tr>
+<td><code>Shader(std::string_view vertSource, std::string_view fragSource)</code></td>
+<td>Compile from source</td>
+</tr>
+<tr>
+<td><code>bool LoadFromSource(vertSource, fragSource)</code></td>
+<td>(Re)load from source. <code>[[nodiscard]]</code></td>
+</tr>
+<tr>
+<td><code>bool LoadFromFile(vertPath, fragPath)</code></td>
+<td>(Re)load from files. <code>[[nodiscard]]</code></td>
+</tr>
+<tr>
+<td><code>void Use() const</code></td>
+<td>Bind the program, unless it is already bound</td>
+</tr>
+<tr>
+<td><code>void SetUniform&lt;T&gt;(name, args...) const</code></td>
+<td>Set a uniform. Binds the program first.</td>
+</tr>
+<tr>
+<td><code>void SetUniform(name, const Camera&amp;) const</code></td>
+<td>Upload a camera's view-projection matrix</td>
+</tr>
+<tr>
+<td><code>static void InvalidateBinding()</code></td>
+<td>Forget which program is bound, see the note above</td>
+</tr>
+<tr>
+<td><code>unsigned int GetId() const</code></td>
+<td>The raw OpenGL program object</td>
+</tr>
+</tbody></table></div>
+<p><code>Shader</code> is move-only.</p>
+<h2 id="glsl-attribute-locations">GLSL attribute locations<a class="anchor" href="#glsl-attribute-locations" aria-label="Link to this section">#</a></h2>
+<p><code>layout(location = N)</code> in the vertex shader matches the <strong>N-th</strong> <code>PushLayout</code> call on your <a href="../vertex-array/">VertexArray</a>.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../time/"><small>Previous</small>Clock and Profiler</a><a class="next" href="../vertex-array/"><small>Next</small>VertexArray</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#loading" data-id="loading">Loading</a><a class="sub" href="#errors-and-reloading" data-id="errors-and-reloading">Errors and reloading</a><a href="#using-a-shader" data-id="using-a-shader">Using a shader</a><a href="#setting-uniforms" data-id="setting-uniforms">Setting uniforms</a><a href="#member-reference" data-id="member-reference">Member reference</a><a href="#glsl-attribute-locations" data-id="glsl-attribute-locations">GLSL attribute locations</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

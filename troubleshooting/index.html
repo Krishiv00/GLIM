@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting - GLIM Docs</title>
+  <meta name="description" content="Find your symptom, read the likely cause.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/troubleshooting/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting" class="current" aria-current="page">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="troubleshooting">Troubleshooting</h1>
+<p>Find your symptom, read the likely cause.</p>
+<h2 id="the-window-doesnt-open-throws-failed-to-create-window">The window doesn't open / throws "failed to create window"<a class="anchor" href="#the-window-doesnt-open-throws-failed-to-create-window" aria-label="Link to this section">#</a></h2>
+<p>GLIM requests an <strong>OpenGL 4.6 core</strong> context. This fails if your GPU or driver doesn't support 4.6 (old hardware, remote desktop, some virtual machines, macOS). Update your graphics driver first. On laptops with two GPUs, make sure the program runs on the dedicated one.</p>
+<h2 id="black-screen">Black screen<a class="anchor" href="#black-screen" aria-label="Link to this section">#</a></h2>
+<p>Work through this list:</p>
+<ol>
+<li><strong>Did the shader compile?</strong> Compile and link errors are printed to <code>std::cerr</code>. Read the console. See <a href="../shader/#errors-and-reloading">Shaders</a>.</li>
+<li><strong>Is the shader bound?</strong> Call <code>shader.Use()</code> before <code>Draw()</code>.</li>
+<li><strong>Does the vertex data match the layout?</strong> Each vertex must supply exactly the floats your <code>PushLayout</code> calls describe, using <code>float</code> literals (<code>1.f</code>, not <code>1</code>). See <a href="../vertex-array/#2-append-vertices">VertexArray</a>.</li>
+<li><strong>Is the geometry inside the view?</strong> In 2D, positions are in pixels relative to the <code>Camera2D</code>. A triangle with coordinates in <code>-0.5..0.5</code> is a half-pixel dot. In 3D, check the camera position and direction.</li>
+<li><strong>Is the uniform name right?</strong> Misspelled or unused uniforms are silently ignored, so <code>u_Camera</code> stays an identity/zero matrix.</li>
+</ol>
+<h2 id="something-is-missing-in-3d-a-face-or-whole-object-invisible">Something is missing in 3D (a face or whole object invisible)<a class="anchor" href="#something-is-missing-in-3d-a-face-or-whole-object-invisible" aria-label="Link to this section">#</a></h2>
+<p><code>Mode3D</code> culls back faces. Triangles must be <strong>counter-clockwise when seen from the front</strong>. If a mesh is invisible from outside but visible from inside, its winding is reversed. Reorder two vertices of each triangle, or turn culling off with <code>glDisable(GL_CULL_FACE)</code> while debugging.</p>
+<h2 id="the-3d-image-is-stretched">The 3D image is stretched<a class="anchor" href="#the-3d-image-is-stretched" aria-label="Link to this section">#</a></h2>
+<p><code>Camera3D</code> starts with aspect ratio <code>1</code>. Call <code>camera.SetAspect(width / height)</code> at start and in your <code>Resized</code> handler. See <a href="../cameras/#defaults">Cameras</a>.</p>
+<h2 id="my-uniform-has-no-effect">My uniform has no effect<a class="anchor" href="#my-uniform-has-no-effect" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>The uniform may be unused in the GLSL (the compiler removes it), or the name has a typo. Both fail silently.</li>
+<li>A <code>sampler2D</code> needs the <strong>texture unit number</strong> as an <code>int</code>: <code>shader.SetUniform&lt;int&gt;("u_Texture", 0)</code>.</li>
+<li><code>vec4</code> uniforms are set with four floats: <code>SetUniform&lt;float&gt;("u", r, g, b, a)</code>.</li>
+</ul>
+<h2 id="shader-file-not-found">Shader file not found<a class="anchor" href="#shader-file-not-found" aria-label="Link to this section">#</a></h2>
+<p><code>std::runtime_error: Failed to open file: shaders/x.vert</code>. Paths given to <code>LoadFromFile</code> are relative to the <strong>working directory</strong>, not the executable. Run from the right folder or set the working directory in your IDE.</p>
+<h2 id="crash-on-exit-or-crash-in-a-destructor">Crash on exit, or crash in a destructor<a class="anchor" href="#crash-on-exit-or-crash-in-a-destructor" aria-label="Link to this section">#</a></h2>
+<p>An OpenGL object (<code>Shader</code>, <code>VertexArray</code>, <code>Texture</code>, ...) is being destroyed <strong>after</strong> the <code>Window</code>, so its context no longer exists. Declare the <code>Window</code> first so it is destroyed last. The same applies to <code>AudioDevice</code> and <code>Sound</code> / <code>Music</code>. See <a href="../concepts/#ownership-and-lifetime">Core concepts</a>.</p>
+<p>This also happens with objects stored in globals or <code>static</code> variables, which outlive <code>main</code>.</p>
+<h2 id="mouse-look-drifts-or-does-not-work">Mouse look drifts or does not work<a class="anchor" href="#mouse-look-drifts-or-does-not-work" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Call <code>window.SetMouseCaptured(true)</code>. Hiding the cursor with <code>SetMouseVisible(false)</code> does not lock it, so it can leave the window.</li>
+<li>Only rotate the camera while <code>window.IsMouseCaptured()</code> is <code>true</code>.</li>
+<li>Don't also move the cursor with <code>gl::Mouse::SetPosition</code> while it is captured. It isn't needed. See <a href="../cameras/#mouse-look">Cameras: mouse look</a>.</li>
+</ul>
+<h2 id="keys-feel-stuck-or-stale">Keys feel stuck or stale<a class="anchor" href="#keys-feel-stuck-or-stale" aria-label="Link to this section">#</a></h2>
+<p><code>Keyboard::IsKeyPressed</code> is updated while events are polled. Make sure <code>PollEvents()</code> is drained <strong>every frame</strong> (the inner <code>while</code>), including when a menu or pause screen is shown. See <a href="../input/">Keyboard and mouse</a>.</p>
+<p>If you hold a key and the window loses focus (Alt-Tab), the key-release may never arrive. Clear your own flags on <code>FocusLost</code>.</p>
+<h2 id="texture-is-upside-down-or-white">Texture is upside down or white<a class="anchor" href="#texture-is-upside-down-or-white" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Upside down:</strong> GLIM flips images on load so <code>v = 0</code> is the bottom. In 2D, where y points down, your top edge needs <code>v = 1</code>. See the quad in <a href="../vertex-array/#common-recipes">VertexArray</a>.</li>
+<li><strong>White / black:</strong> the sampler wasn't told its unit (<code>SetUniform&lt;int&gt;("u_Texture", 0)</code>), the texture isn't <code>Bind()</code>ed, or <code>LoadFromFile</code> returned <code>false</code>. Always check its return value.</li>
+<li><strong>Blurry pixel art / pixelated photos:</strong> <code>SetSmooth(false)</code> is the default (nearest). Use <code>SetSmooth(true)</code> for smooth filtering.</li>
+</ul>
+<h2 id="vertex-data-looks-like-garbage">Vertex data looks like garbage<a class="anchor" href="#vertex-data-looks-like-garbage" aria-label="Link to this section">#</a></h2>
+<p>Every <code>Append</code> argument contributes its own bytes. <code>Append(1, 0, 0)</code> writes <strong>ints</strong>, not floats. Write <code>1.f, 0.f, 0.f</code>. Also check that the attribute counts in your <code>PushLayout</code> calls add up to what you append per vertex.</p>
+<h2 id="normalize-assertion-nan-positions"><code>Normalize()</code> assertion / NaN positions<a class="anchor" href="#normalize-assertion-nan-positions" aria-label="Link to this section">#</a></h2>
+<p><code>Vector::Normalize()</code> asserts on a zero-length vector (debug) and produces NaN (release). Check <code>LengthSquared() &gt; 0.f</code> first. This commonly happens when no movement key is held.</p>
+<h2 id="build-and-link-errors">Build and link errors<a class="anchor" href="#build-and-link-errors" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>make</code>: <code>CMake was not found</code></td>
+<td>Install <a href="https://cmake.org" target="_blank" rel="noopener">CMake</a> 3.18+ and open a new terminal so it is on <code>PATH</code>.</td>
+</tr>
+<tr>
+<td><code>make</code>: <code>... is a MinGW build with win32 threads</code></td>
+<td>Use a MinGW-w64 with <strong>posix</strong> threads (the winlibs.com and MSYS2 builds have it). <code>std::thread</code> doesn't exist in the win32-threads flavour.</td>
+</tr>
+<tr>
+<td><code>make</code>: download or hash error</td>
+<td>The dependency downloads need internet on the first run. If the hash is rejected, the file at that URL changed: see the version and hash lines at the top of <code>scripts/deps.cmake</code>. If an antivirus or proxy blocks the download, fetch the archives in a browser and put them in <code>third_party/downloads/</code> as <code>glfw-3.4.zip</code>, <code>glew-2.2.0.tgz</code>, <code>glm-1.0.1.zip</code> and <code>openal-soft-1.24.3.tar.bz2</code>. <code>make</code> uses them when the hash matches.</td>
+</tr>
+<tr>
+<td><code>undefined reference to gl::...</code></td>
+<td>The library for that module is missing from your link line (<code>-lglim-system</code> for vectors, input, clipboard; <code>-lglim-graphics</code> for the window; <code>-lglim-audio</code>; <code>-lglim-widgets</code>).</td>
+</tr>
+<tr>
+<td><code>undefined reference to glfw...</code>, <code>glew...</code> or <code>al...</code></td>
+<td>You are not linking any GLIM library that contains them: GLFW and GLEW live in <code>graphics</code>, OpenAL in <code>audio</code>. Don't link them separately.</td>
+</tr>
+<tr>
+<td><code>undefined reference to glViewport</code>, <code>glEnable</code>, <code>glBlendFunc</code>, ...</td>
+<td>Your code calls OpenGL directly in a dev (DLL) build. Add <code>-lopengl32</code> after the GLIM libraries.</td>
+</tr>
+<tr>
+<td><code>multiple definition of stbi_...</code> or <code>mp3dec_...</code></td>
+<td>You defined <code>STB_IMAGE_IMPLEMENTATION</code> or <code>MINIMP3_IMPLEMENTATION</code> yourself. GLIM's sources already do.</td>
+</tr>
+<tr>
+<td><code>multiple definition of glfw...</code>, <code>glew...</code> or <code>al...</code></td>
+<td>You also link your own GLFW, GLEW or OpenAL. Remove it; GLIM carries its own copy.</td>
+</tr>
+<tr>
+<td><code>cannot find GL/glew.h</code>, <code>GLFW/glfw3.h</code>, <code>glm/glm.hpp</code>, <code>AL/al.h</code>, <code>STB/stb_image.h</code> or <code>MMP3/minimp3_ex.h</code></td>
+<td><code>-IGLIM/include</code> is missing, or you haven't run <code>make</code> in the GLIM folder yet (that is what creates those folders).</td>
+</tr>
+<tr>
+<td>The program exits at once or says a DLL is missing (<code>glim-graphics.dll</code>, ...)</td>
+<td>A dev (DLL) build needs <code>GLIM/bin</code> on <code>PATH</code>. Or build with the static libraries (<code>-static -lglim-...-s</code>).</td>
+</tr>
+<tr>
+<td><code>libstdc++-6.dll</code> or <code>libwinpthread-1.dll</code> missing</td>
+<td>Your MinGW <code>bin</code> folder isn't on <code>PATH</code>. Or link statically with <code>-static</code>.</td>
+</tr>
+<tr>
+<td>Errors about <code>requires</code>, concepts or designated initializers</td>
+<td>Compile with <code>-std=c++20</code> or newer</td>
+</tr>
+</tbody></table></div>
+<h2 id="audio-problems">Audio problems<a class="anchor" href="#audio-problems" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><code>AudioDevice: no instance exists</code> or <code>only one instance allowed</code>: create exactly one <code>gl::AudioDevice</code>, before any <code>Sound</code> / <code>Music</code>.</li>
+<li>No sound but no error: check <code>SetVolume</code>, the system output device, and that the file is PCM WAV or MP3.</li>
+<li><code>Sound: unsupported format</code>: compressed WAV variants (ADPCM, float) are not supported. Re-export as 16-bit PCM.</li>
+</ul>
+<h2 id="clipboard-returns-nothing-on-linux">Clipboard returns nothing on Linux<a class="anchor" href="#clipboard-returns-nothing-on-linux" aria-label="Link to this section">#</a></h2>
+<p><code>gl::Clipboard</code> calls <code>xclip</code> or <code>xsel</code>. Install one of them.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../from-sfml/"><small>Previous</small>Coming from SFML</a><span></span></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#the-window-doesnt-open-throws-failed-to-create-window" data-id="the-window-doesnt-open-throws-failed-to-create-window">The window doesn't open / throws &quot;failed to create window&quot;</a><a href="#black-screen" data-id="black-screen">Black screen</a><a href="#something-is-missing-in-3d-a-face-or-whole-object-invisible" data-id="something-is-missing-in-3d-a-face-or-whole-object-invisible">Something is missing in 3D (a face or whole object invisible)</a><a href="#the-3d-image-is-stretched" data-id="the-3d-image-is-stretched">The 3D image is stretched</a><a href="#my-uniform-has-no-effect" data-id="my-uniform-has-no-effect">My uniform has no effect</a><a href="#shader-file-not-found" data-id="shader-file-not-found">Shader file not found</a><a href="#crash-on-exit-or-crash-in-a-destructor" data-id="crash-on-exit-or-crash-in-a-destructor">Crash on exit, or crash in a destructor</a><a href="#mouse-look-drifts-or-does-not-work" data-id="mouse-look-drifts-or-does-not-work">Mouse look drifts or does not work</a><a href="#keys-feel-stuck-or-stale" data-id="keys-feel-stuck-or-stale">Keys feel stuck or stale</a><a href="#texture-is-upside-down-or-white" data-id="texture-is-upside-down-or-white">Texture is upside down or white</a><a href="#vertex-data-looks-like-garbage" data-id="vertex-data-looks-like-garbage">Vertex data looks like garbage</a><a href="#normalize-assertion-nan-positions" data-id="normalize-assertion-nan-positions">Normalize() assertion / NaN positions</a><a href="#build-and-link-errors" data-id="build-and-link-errors">Build and link errors</a><a href="#audio-problems" data-id="audio-problems">Audio problems</a><a href="#clipboard-returns-nothing-on-linux" data-id="clipboard-returns-nothing-on-linux">Clipboard returns nothing on Linux</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

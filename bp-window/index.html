@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Empty window - GLIM Docs</title>
+  <meta name="description" content="The smallest useful GLIM program. It opens a window, closes on Esc, and shows the FPS in the title bar. Use it as the starting point for anything.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/bp-window/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window" class="current" aria-current="page">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="boilerplate-empty-window">Boilerplate: empty window</h1>
+<p>The smallest useful GLIM program. It opens a window, closes on <kbd>Esc</kbd>, and shows the FPS in the title bar. Use it as the starting point for anything.</p>
+<p><strong>Source:</strong> <code>examples/window.cpp</code></p>
+<pre><code class="language-cpp">// GLIM - Empty window
+// The smallest useful program: opens a window, handles events, shows FPS in the title.
+
+#include "GLIM/Graphics.hpp"
+
+int main() {
+    // The window owns the OpenGL context. Create it first so it is destroyed last.
+    gl::Window window(1280, 720, "GLIM - Empty Window", gl::Mode::Mode2D);
+
+    gl::Profiler profiler(0.5f); // refresh the FPS number every half second
+
+    while (window.IsOpen()) {
+        // 1. handle events (window handles close event itself)
+        while (const std::optional&lt;gl::Event&gt; event = window.PollEvents()) {
+            if (const auto* key = event-&gt;getIf&lt;gl::Event::KeyPressed&gt;()) {
+                if (key-&gt;Scancode == gl::Keyboard::Scancode::Escape) {
+                    window.Close();
+                }
+            }
+        }
+
+        // 2. update
+        if (profiler.Tick()) {
+            window.SetMetadata("FPS: " + std::to_string(profiler.GetAverageFPS()));
+        }
+
+        // 3. draw
+        window.Clear(gl::Color(0.08f, 0.09f, 0.12f));
+
+        // ... your drawing goes here ...
+
+        window.Display();
+    }
+}
+</code></pre>
+<h2 id="build-and-run">Build and run<a class="anchor" href="#build-and-run" aria-label="Link to this section">#</a></h2>
+<p>See <a href="../installation/">Installation and linking</a> for the full flags. After running <code>make</code> in the GLIM folder, with MinGW:</p>
+<pre><code class="language-bash">g++ -std=c++20 examples/window.cpp -o window.exe -IC:/GLIM/include -LC:/GLIM/lib -lglim-graphics -lglim-system
+</code></pre>
+<p>(Adjust <code>C:/GLIM</code> to where GLIM is, and keep <code>C:/GLIM/bin</code> on your <code>PATH</code> so the DLLs are found when you run it.)</p>
+<h2 id="what-each-part-does">What each part does<a class="anchor" href="#what-each-part-does" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Explanation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>gl::Window window(...)</code></td>
+<td>Opens the window and OpenGL context. Declared first so it is destroyed last.</td>
+</tr>
+<tr>
+<td><code>while (window.IsOpen())</code></td>
+<td>The main loop. Ends when the user closes the window or <code>Close()</code> is called.</td>
+</tr>
+<tr>
+<td><code>PollEvents()</code> inner loop</td>
+<td>Drains all pending events. Also updates <code>gl::Keyboard</code> and <code>gl::Mouse</code> polled state.</td>
+</tr>
+<tr>
+<td><code>profiler.Tick()</code></td>
+<td>Call once per frame. Returns <code>true</code> every interval (here 0.5 s) when a new FPS value is ready.</td>
+</tr>
+<tr>
+<td><code>window.Clear(color)</code></td>
+<td>Clears the colour and depth buffers.</td>
+</tr>
+<tr>
+<td><code>window.Display()</code></td>
+<td>Swaps buffers and applies the framerate limit if one is set.</td>
+</tr>
+</tbody></table></div>
+<h2 id="next-steps">Next steps<a class="anchor" href="#next-steps" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Draw something: <a href="../bp-2d/">2D triangle</a> or <a href="../bp-3d/">3D scene</a>.</li>
+<li>React to input: <a href="../events/">Events</a> and <a href="../input/">Keyboard and mouse</a>.</li>
+</ul>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../concepts/"><small>Previous</small>Core concepts</a><a class="next" href="../bp-2d/"><small>Next</small>2D triangle</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#build-and-run" data-id="build-and-run">Build and run</a><a href="#what-each-part-does" data-id="what-each-part-does">What each part does</a><a href="#next-steps" data-id="next-steps">Next steps</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

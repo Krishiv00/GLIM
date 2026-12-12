@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shapes and collision - GLIM Docs</title>
+  <meta name="description" content="GLIM includes simple 2D and 3D geometric shapes and an Intersects() function for every pair that makes sense. They are plain data structs: they don't draw anything and don't have to match what you render. Use them for collision checks, hit tests and picking.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/shapes/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes" class="current" aria-current="page">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="shapes-and-collision">Shapes and collision</h1>
+<p>GLIM includes simple 2D and 3D geometric shapes and an <code>Intersects()</code> function for <strong>every pair that makes sense</strong>. They are plain data structs: they don't draw anything and don't have to match what you render. Use them for collision checks, hit tests and picking.</p>
+<pre><code class="language-cpp">#include "GLIM/Graphics.hpp"   // includes System/Shapes.hpp
+</code></pre>
+<pre><code class="language-cpp">gl::Circle  ball{{100.f, 200.f}, 32.f};
+gl::Rectangle wall({0.f, 0.f}, {800.f, 20.f});
+
+if (gl::Intersects(ball, wall)) { /* bounce */ }
+</code></pre>
+<p><code>Intersects(a, b)</code> and <code>Intersects(b, a)</code> always agree, and the result is a <code>bool</code>. Touching counts as intersecting.</p>
+<h2 id="2d-shapes">2D shapes<a class="anchor" href="#2d-shapes" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Struct</th>
+<th>Fields</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Rectangle</code></td>
+<td><code>position</code>, <code>size</code></td>
+<td><code>position</code> is the <strong>top-left (minimum) corner</strong>, <code>size</code> extends towards +x and +y. Axis-aligned.</td>
+</tr>
+<tr>
+<td><code>Circle</code></td>
+<td><code>position</code>, <code>radius</code></td>
+<td><code>position</code> is the <strong>centre</strong></td>
+</tr>
+<tr>
+<td><code>Triangle</code></td>
+<td><code>p0</code>, <code>p1</code>, <code>p2</code></td>
+<td>Three corners, any winding</td>
+</tr>
+<tr>
+<td><code>Polygon2D</code></td>
+<td><code>vertices</code> (<code>std::vector&lt;Vector2f&gt;</code>)</td>
+<td>Corners in order around the outline</td>
+</tr>
+<tr>
+<td><code>Line2D</code></td>
+<td><code>p0</code>, <code>p1</code></td>
+<td>A segment</td>
+</tr>
+<tr>
+<td><code>Point2D</code></td>
+<td><code>position</code></td>
+<td>A point</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">gl::Rectangle r(gl::Vector2f(10.f, 20.f), gl::Vector2f(100.f, 50.f));    // x 10..110, y 20..70
+gl::Triangle t(gl::Vector2f(0, 0), gl::Vector2f(50, 0), gl::Vector2f(25, 40));
+gl::Polygon2D poly({{0, 0}, {40, 0}, {40, 40}, {0, 40}});
+</code></pre>
+<h2 id="3d-shapes">3D shapes<a class="anchor" href="#3d-shapes" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Struct</th>
+<th>Fields</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Cuboid</code></td>
+<td><code>position</code>, <code>size</code></td>
+<td><code>position</code> is the <strong>minimum corner</strong>, <code>size</code> extends towards +x, +y, +z. Axis-aligned.</td>
+</tr>
+<tr>
+<td><code>Sphere</code></td>
+<td><code>position</code>, <code>radius</code></td>
+<td><code>position</code> is the <strong>centre</strong></td>
+</tr>
+<tr>
+<td><code>Cone</code></td>
+<td><code>base</code>, <code>tip</code>, <code>radius</code></td>
+<td><code>base</code> is the centre of the base disk, <code>tip</code> the apex, <code>radius</code> the base radius</td>
+</tr>
+<tr>
+<td><code>Cylinder</code></td>
+<td><code>base</code>, <code>tip</code>, <code>radius</code></td>
+<td>The two ends of the axis, and the radius</td>
+</tr>
+<tr>
+<td><code>Polygon3D</code></td>
+<td><code>vertices</code>, <code>normal</code></td>
+<td>A flat polygon and its plane normal</td>
+</tr>
+<tr>
+<td><code>Line3D</code></td>
+<td><code>p0</code>, <code>p1</code></td>
+<td>A segment</td>
+</tr>
+<tr>
+<td><code>Point3D</code></td>
+<td><code>position</code></td>
+<td>A point</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">gl::Cuboid box(gl::Vector3f(0, 0, 0), gl::Vector3f(2, 2, 2));
+gl::Sphere ball(gl::Vector3f(1, 1, 1), 0.5f);
+gl::Cone cone(gl::Vector3f(0, 0, 0), gl::Vector3f(0, 3, 0), 1.f);
+</code></pre>
+<h2 id="which-pairs-exist">Which pairs exist<a class="anchor" href="#which-pairs-exist" aria-label="Link to this section">#</a></h2>
+<p><code>Intersects</code> is declared for these combinations, in <strong>both orders</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>2D</th>
+<th><code>Point2D</code></th>
+<th><code>Circle</code></th>
+<th><code>Rectangle</code></th>
+<th><code>Triangle</code></th>
+<th><code>Polygon2D</code></th>
+<th><code>Line2D</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Point2D</code></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Circle</code></td>
+<td></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Rectangle</code></td>
+<td></td>
+<td></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Triangle</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Polygon2D</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Line2D</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>yes</td>
+</tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>3D</th>
+<th><code>Point3D</code></th>
+<th><code>Sphere</code></th>
+<th><code>Cuboid</code></th>
+<th><code>Cone</code></th>
+<th><code>Cylinder</code></th>
+<th><code>Polygon3D</code></th>
+<th><code>Line3D</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Point3D</code></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Sphere</code></td>
+<td></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Cuboid</code></td>
+<td></td>
+<td></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Cone</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Cylinder</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Polygon3D</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Line3D</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>yes</td>
+</tr>
+</tbody></table></div>
+<p>Mixing 2D and 3D shapes is not supported. Comparing a pair that doesn't exist is a compile error, so you will find out right away.</p>
+<h2 id="examples">Examples<a class="anchor" href="#examples" aria-label="Link to this section">#</a></h2>
+<p><strong>Mouse hover over a button:</strong></p>
+<pre><code class="language-cpp">gl::Rectangle button({100.f, 100.f}, {200.f, 60.f});
+gl::Point2D mouse(gl::Vector2f(gl::Mouse::GetPosition(window)));
+bool hovered = gl::Intersects(mouse, button);
+</code></pre>
+<p>(For a moved or zoomed <code>Camera2D</code>, convert the mouse to world coordinates first: <a href="../input/#converting-to-world-coordinates-2d">Keyboard and mouse</a>.)</p>
+<p><strong>Player vs. wall list:</strong></p>
+<pre><code class="language-cpp">for (const gl::Rectangle&amp; wall : walls) {
+    if (gl::Intersects(playerBox, wall)) { /* resolve */ }
+}
+</code></pre>
+<p><strong>Ray-ish check with a segment:</strong></p>
+<pre><code class="language-cpp">gl::Line3D bullet(muzzle, muzzle + direction * 50.f);
+if (gl::Intersects(bullet, enemyBounds)) hit();
+</code></pre>
+<h2 id="accuracy-notes">Accuracy notes<a class="anchor" href="#accuracy-notes" aria-label="Link to this section">#</a></h2>
+<p>These tests are meant for game-style collision, not exact geometry.</p>
+<ul>
+<li>Rectangles and cuboids are axis-aligned. For rotated boxes, use <code>Polygon2D</code> / <code>Polygon3D</code>.</li>
+<li><code>Cylinder</code> tests treat the axis as a segment with a radius, so the ends behave like rounded caps for some pairings. <code>Cone</code> pairings with another cone use a broad-phase and an approximation.</li>
+<li>Point-in-point and point-on-line checks use a small tolerance, so only (nearly) exact hits count.</li>
+<li>Polygons should be simple (non-self-intersecting). <code>Polygon3D</code> expects its vertices to lie on one plane with the stored normal.</li>
+</ul>
+<p>If you need exact results for a particular pair, test it with a known case first.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../ssbo-compute/"><small>Previous</small>SSBO and compute</a><a class="next" href="../audio/"><small>Next</small>Audio</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#2d-shapes" data-id="2d-shapes">2D shapes</a><a href="#3d-shapes" data-id="3d-shapes">3D shapes</a><a href="#which-pairs-exist" data-id="which-pairs-exist">Which pairs exist</a><a href="#examples" data-id="examples">Examples</a><a href="#accuracy-notes" data-id="accuracy-notes">Accuracy notes</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

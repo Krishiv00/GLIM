@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RenderTarget - GLIM Docs</title>
+  <meta name="description" content="A gl::RenderTarget is a texture you can draw into, so a later pass can read it.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/render-target/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target" class="current" aria-current="page">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="rendertarget">RenderTarget</h1>
+<p>A <code>gl::RenderTarget</code> is a texture you can draw <strong>into</strong>, so a later pass can read it.</p>
+<pre><code class="language-cpp">gl::RenderTarget target;
+if (!target.Create(1280, 720, gl::RenderTarget::Format::RGBA8)) return 1;
+</code></pre>
+<h2 id="creating">Creating<a class="anchor" href="#creating" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">bool Create(unsigned int width, unsigned int height, Format format, bool mipmaps = false, bool depth = false);
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>Format</code></th>
+<th>Stores</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>RGBA8</code></td>
+<td>4 channels, 8 bits each, 0..1</td>
+</tr>
+<tr>
+<td><code>RG16F</code></td>
+<td>2 channels, 16-bit float, can exceed 1</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><code>mipmaps</code>: the texture gets a full mip chain. Fill it with <code>GenerateMipmaps()</code> after drawing.</li>
+<li><code>depth</code>: the target also gets a 24-bit depth buffer, so the depth test works inside it. <code>Clear()</code> clears it too.</li>
+</ul>
+<p><code>Create</code> returns <code>false</code> for a zero size or if OpenGL can't build the framebuffer. It discards any previous contents.</p>
+<h2 id="drawing-into-it-and-reading-it-back">Drawing into it and reading it back<a class="anchor" href="#drawing-into-it-and-reading-it-back" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">// pass 1: render into the target
+target.Bind();
+target.Clear(glm::vec4(0.f));
+scene.Draw();
+gl::RenderTarget::Unbind();
+
+// pass 2: draw a full-screen triangle that samples the target
+target.BindTexture(0);
+postShader.SetUniform&lt;int&gt;("u_Scene", 0);
+fullscreen.DrawEmpty(3);
+</code></pre>
+<p><code>Bind()</code> sets the viewport to the target's size and remembers the previous one. <code>Unbind()</code> draws into the window again and restores that viewport.</p>
+<p>The full-screen triangle vertex shader is on the <a href="../vertex-array/#drawemptyvertexcount">VertexArray page</a>.</p>
+<h2 id="copying-straight-to-the-window">Copying straight to the window<a class="anchor" href="#copying-straight-to-the-window" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">target.Blit();   // copies the whole target to the bottom-left of the window, 1:1
+</code></pre>
+<p>The copy is pixel for pixel, with no scaling.</p>
+<h2 id="resizing">Resizing<a class="anchor" href="#resizing" aria-label="Link to this section">#</a></h2>
+<p>A <code>RenderTarget</code> has a fixed size. Call <code>Create</code> again to change it.</p>
+<h2 id="member-reference">Member reference<a class="anchor" href="#member-reference" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bool Create(w, h, Format, bool mipmaps = false, bool depth = false)</code></td>
+<td><code>[[nodiscard]]</code>. (Re)creates the target.</td>
+</tr>
+<tr>
+<td><code>void Release()</code></td>
+<td>Free the GPU objects (the destructor does this too)</td>
+</tr>
+<tr>
+<td><code>void Bind() const</code></td>
+<td>Draw into this target; sets the viewport to its size</td>
+</tr>
+<tr>
+<td><code>static void Unbind()</code></td>
+<td>Draw into the window again and restore the viewport</td>
+</tr>
+<tr>
+<td><code>void BindTexture(unsigned int unit) const</code></td>
+<td>Make the target readable on a texture unit</td>
+</tr>
+<tr>
+<td><code>void GenerateMipmaps() const</code></td>
+<td>Fill the mip chain (only if created with mipmaps)</td>
+</tr>
+<tr>
+<td><code>void Clear(glm::vec4 color = glm::vec4(0.f)) const</code></td>
+<td>Clear the color attachment, and the depth buffer if there is one</td>
+</tr>
+<tr>
+<td><code>void Blit() const</code></td>
+<td>Copy the target to the window, bottom-left origin</td>
+</tr>
+<tr>
+<td><code>unsigned int GetId() const</code></td>
+<td>The color texture object</td>
+</tr>
+<tr>
+<td><code>unsigned int GetWidth() const</code> / <code>GetHeight() const</code></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p><code>RenderTarget</code> is move-only.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../textures/"><small>Previous</small>Textures</a><a class="next" href="../ssbo-compute/"><small>Next</small>SSBO and compute</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#creating" data-id="creating">Creating</a><a href="#drawing-into-it-and-reading-it-back" data-id="drawing-into-it-and-reading-it-back">Drawing into it and reading it back</a><a href="#copying-straight-to-the-window" data-id="copying-straight-to-the-window">Copying straight to the window</a><a href="#resizing" data-id="resizing">Resizing</a><a href="#member-reference" data-id="member-reference">Member reference</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

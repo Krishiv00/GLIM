@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ripple field - GLIM Docs</title>
+  <meta name="description" content="A field of 3600 cubes (60 x 60) moving in a wave, drawn with one instanced draw call. Click to send a shockwave through it.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/bp-ripple/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple" class="current" aria-current="page">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="boilerplate-ripple-field">Boilerplate: ripple field</h1>
+<p>A field of 3600 cubes (60 x 60) moving in a wave, drawn with <strong>one instanced draw call</strong>. Click to send a shockwave through it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Left click</td>
+<td>Send a shockwave</td>
+</tr>
+<tr>
+<td>Right drag</td>
+<td>Orbit</td>
+</tr>
+<tr>
+<td>Scroll</td>
+<td>Zoom</td>
+</tr>
+</tbody></table></div>
+<p><strong>Source:</strong> <code>examples/ripple.cpp</code>, a single file. The shaders are embedded as strings.</p>
+<pre><code class="language-cpp">// GLIM - ripple field
+// 3600 interactive cubes.
+//
+//   Left click   send a shockwave
+//   Right drag   orbit
+//   Scroll       zoom
+
+#include "GLIM/Graphics.hpp"
+
+int main() {
+    gl::Window window(1280, 720, "GLIM - Ripple Field", gl::Mode::Mode3D, gl::Style::Close);
+
+    gl::Shader shader(
+        // vertex shader code
+        R"(
+            #version 460 core
+            layout(location = 0) in vec3 a_Position; // cube corner
+            layout(location = 1) in vec2 a_Cell; // per-instance data
+
+            uniform mat4 u_Camera;
+            uniform vec2 u_Drop;
+            uniform float u_Time, u_DropAge;
+
+            out vec3 v_World;
+            out vec3 v_Color;
+
+            void main() {
+                float wave = sin(length(a_Cell) * 0.35 - u_Time * 2.0);
+                float ring = distance(a_Cell, u_Drop) - u_DropAge * 18.0;
+                float shock = exp(-ring * ring * 0.15) * exp(-u_DropAge * 0.8);
+                float height = 2.0 + 1.5 * wave + 7.0 * shock;
+
+                v_World = a_Position * vec3(0.85, height, 0.85) + vec3(a_Cell.x, 0.0, a_Cell.y);
+                v_Color = mix(vec3(0.08, 0.1, 0.45), vec3(0.1, 0.85, 0.9), wave * 0.5 + 0.5) + vec3(1.0, 0.3, 0.6) * shock * 1.5;
+                v_Color *= 0.35 + 0.65 * a_Position.y;   // darker towards the floor
+                gl_Position = u_Camera * vec4(v_World, 1.0);
+            }
+        )",
+
+        // fragment shader code
+        R"(
+            #version 460 core
+
+            in vec3 v_World;
+            in vec3 v_Color;
+            out vec4 FragColor;
+
+            void main() {
+                vec3 normal = normalize(cross(dFdx(v_World), dFdy(v_World)));
+                float light = 0.45 + 0.55 * max(dot(normal, normalize(vec3(0.4, 1.0, 0.25))), 0.0);
+                FragColor = vec4(v_Color * light, 1.0);
+            }
+        )"
+    );
+
+    gl::VertexArray cubes(gl::PrimitiveType::Triangles);
+    cubes.PushLayout&lt;float&gt;(3); // a_Position
+
+    for (int i = 0; i &lt; 8; ++i) {
+        cubes.Append((i &amp; 1) - 0.5f, static_cast&lt;float&gt;((i &gt;&gt; 1) &amp; 1), ((i &gt;&gt; 2) &amp; 1) - 0.5f);
+    }
+
+    cubes.AppendIndices(
+        4, 5, 7, 4, 7, 6, 1, 0, 2, 1, 2, 3, 5, 1, 3, 5, 3, 7,
+        0, 4, 6, 0, 6, 2, 6, 7, 3, 6, 3, 2, 0, 1, 5, 0, 5, 4
+    );
+
+    cubes.PushInstanceLayout&lt;float&gt;(2); // a_Cell
+
+    for (int i = 0; i &lt; 3600; ++i) {
+        cubes.AppendInstance(i % 60 - 29.5f, i / 60 - 29.5f);
+    }
+
+    gl::Camera3D camera;
+    camera.SetFov(45.f);
+    camera.SetAspect(static_cast&lt;float&gt;(window.GetSize().x) / window.GetSize().y);
+
+    glm::vec2 drop(0.f);
+    float dropTime = 0.f;
+    float yaw = 0.f;
+    float pitch = 0.6f;
+    float distance = 67.f;
+
+    gl::Clock clock;
+
+    while (window.IsOpen()) {
+        const float time = clock.GetElapsedTime();
+
+        while (const auto event = window.PollEvents()) {
+            if (const auto* moved = event-&gt;getIf&lt;gl::Event::MouseMoved&gt;();
+                moved &amp;&amp; gl::Mouse::IsButtonPressed(gl::Mouse::Button::Right)) {
+                yaw += moved-&gt;Delta.x * 0.005f;
+                pitch = glm::clamp(pitch + moved-&gt;Delta.y * 0.005f, 0.05f, 1.5f);
+            }
+
+            else if (const auto* wheel = event-&gt;getIf&lt;gl::Event::MouseWheelScrolled&gt;()) {
+                distance = glm::clamp(distance * std::pow(0.9f, wheel-&gt;Delta), 8.f, 150.f);
+            }
+
+            else if (
+                const auto* click = event-&gt;getIf&lt;gl::Event::MouseButtonPressed&gt;();
+                click &amp;&amp; click-&gt;Button == gl::Mouse::Button::Left
+            ) {
+                // raycast to find hit
+                const gl::Vector2u size = window.GetSize();
+                const glm::vec2 ndc(2.f * click-&gt;Position.x / size.x - 1.f, 1.f - 2.f * click-&gt;Position.y / size.y);
+                const glm::mat4 inverse = glm::inverse(camera.GetVP());
+                const glm::vec4 a = inverse * glm::vec4(ndc, -1.f, 1.f), b = inverse * glm::vec4(ndc, 1.f, 1.f);
+                const glm::vec3 from = glm::vec3(a) / a.w, ray = glm::vec3(b) / b.w - from;
+
+                if (ray.y &lt; 0.f) {
+                    const glm::vec3 hit = from - ray * (from.y / ray.y);
+                    drop = {hit.x, hit.z};
+                    dropTime = time;
+                }
+            }
+        }
+
+        const float angle = yaw + time * 0.15f;
+        camera.SetPosition({distance * glm::cos(pitch) * glm::cos(angle), distance * glm::sin(pitch), distance * glm::cos(pitch) * glm::sin(angle)});
+        camera.LookAt({0.f, 0.f, 0.f});
+
+        window.Clear(gl::Color(0.02f, 0.02f, 0.06f));
+
+        shader.SetUniform("u_Camera", camera);
+        shader.SetUniform&lt;glm::vec2&gt;("u_Drop", drop);
+        shader.SetUniform&lt;float&gt;("u_Time", time);
+        shader.SetUniform&lt;float&gt;("u_DropAge", time - dropTime);
+
+        cubes.DrawInstanced();
+
+        window.Display();
+    }
+}
+</code></pre>
+<h2 id="how-it-fits-together">How it fits together<a class="anchor" href="#how-it-fits-together" aria-label="Link to this section">#</a></h2>
+<p><strong>One mesh, many instances.</strong> The cube is 8 corners and 36 indices. <code>PushInstanceLayout&lt;float&gt;(2)</code> adds one <code>a_Cell</code> position per cube, and <code>DrawInstanced()</code> draws all of them. See <a href="../vertex-array/#instancing">VertexArray: instancing</a>.</p>
+<p><strong>Animation on the GPU.</strong> The vertex data never changes. The vertex shader works out each cube's height and color from <code>u_Time</code>, <code>u_Drop</code> and <code>u_DropAge</code>, so the CPU only sends uniforms each frame.</p>
+<p><strong>Lighting without normals.</strong> The fragment shader gets each face's normal from the screen-space derivatives of the world position (<code>dFdx</code>, <code>dFdy</code>), so 8 shared corners are enough.</p>
+<p><strong>Clicking.</strong> The click position is converted to normalized device coordinates and unprojected with the inverse of <code>camera.GetVP()</code>. That gives a ray, and the point where it crosses the floor (<code>y = 0</code>) becomes the new drop.</p>
+<p><strong>Camera.</strong> <code>SetPosition</code> places the camera on a sphere around the centre from <code>yaw</code>, <code>pitch</code> and <code>distance</code>, and <code>LookAt</code> points it at the middle. It also turns slowly on its own.</p>
+<p>The window uses <code>Style::Close</code> (fixed size), so the aspect ratio is set once and there is no <code>Resized</code> handler.</p>
+<h2 id="make-it-yours">Make it yours<a class="anchor" href="#make-it-yours" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Change the grid size: update the <code>3600</code>, the <code>60</code>s and the <code>29.5f</code> offset together.</li>
+<li>Change the wave or the shockwave: edit <code>wave</code>, <code>ring</code> and <code>shock</code> in the vertex shader.</li>
+<li>Change the colors: edit the two <code>vec3</code> values passed to <code>mix</code>.</li>
+</ul>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../bp-3d/"><small>Previous</small>3D scene with a cube</a><a class="next" href="../window/"><small>Next</small>Window</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#how-it-fits-together" data-id="how-it-fits-together">How it fits together</a><a href="#make-it-yours" data-id="make-it-yours">Make it yours</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

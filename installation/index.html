@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Installation and linking - GLIM Docs</title>
+  <meta name="description" content="GLIM builds with one command. There is nothing to download or install by hand: GLFW, GLEW, GLM, OpenAL, stb_image and minimp3 are fetched, built and packed into GLIM's own libraries, and their headers sit next to GLIM's. make calls scripts/deps.cmake for the dependencies and then compiles GLIM...">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/installation/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation" class="current" aria-current="page">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="installation-and-linking">Installation and linking</h1>
+<p>GLIM builds with one command. There is nothing to download or install by hand: GLFW, GLEW, GLM, OpenAL, stb_image and minimp3 are fetched, built and packed into GLIM's own libraries, and their headers sit next to GLIM's. <code>make</code> calls <code>scripts/deps.cmake</code> for the dependencies and then compiles GLIM itself.</p>
+<h2 id="requirements">Requirements<a class="anchor" href="#requirements" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>OS</td>
+<td>Windows. The Makefile uses MinGW-w64. GLIM's code is portable to Linux, but no build script is provided for it yet. macOS is <strong>not</strong> supported: Apple's OpenGL stops at version 4.1.</td>
+</tr>
+<tr>
+<td>Compiler</td>
+<td>MinGW-w64 <code>g++</code> with <strong>posix threads</strong>, C++20 or newer (GCC 11+). Builds from <a href="https://winlibs.com" target="_blank" rel="noopener">winlibs.com</a> or MSYS2 are fine.</td>
+</tr>
+<tr>
+<td>Tools</td>
+<td>GNU make 4+ (<code>make</code> or <code>mingw32-make</code>) and <a href="https://cmake.org" target="_blank" rel="noopener">CMake</a> 3.18+, both on <code>PATH</code>. CMake downloads and builds the dependencies; make builds GLIM.</td>
+</tr>
+<tr>
+<td>Internet</td>
+<td>Only the first time, to download the dependencies (about 5 MB). Downloads use <code>curl</code> (included with Windows 10 and 11) and are checked against pinned SHA-256 hashes.</td>
+</tr>
+<tr>
+<td>GPU / driver</td>
+<td>OpenGL <strong>4.6</strong> core profile. GLIM requests exactly this version, so a GPU or driver that tops out lower will fail to open a window.</td>
+</tr>
+</tbody></table></div>
+<h2 id="step-1-build-glim">Step 1: build GLIM<a class="anchor" href="#step-1-build-glim" aria-label="Link to this section">#</a></h2>
+<p>Open a terminal in the GLIM folder and run:</p>
+<pre><code class="language-bash">make
+</code></pre>
+<p>That is the whole build. The first run downloads and builds the dependencies, which takes a few minutes (OpenAL is the slow one); every run after that only recompiles the files you changed. <code>make deps</code> builds only the dependencies.</p>
+<p><code>make clean</code> removes everything the build produced. The downloaded sources are kept in <code>third_party/</code>, so building again doesn't need the internet.</p>
+<div class="callout note"><p class="callout-title">Note</p>
+<p>Put the GLIM <code>bin</code> folder on your <code>PATH</code>, the same way you would for SFML. The DLLs your dev builds need are there.</p>
+</div>
+<h3 id="what-you-get">What you get<a class="anchor" href="#what-you-get" aria-label="Link to this section">#</a></h3>
+<p>Each module is a separate library, so you link only what you use. Every module is built both as a DLL and as a static library, so a project can use DLLs while developing and a single static exe when it ships.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Contents</th>
+<th>Dev (DLL)</th>
+<th>Release (static)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>system</code></td>
+<td>vectors, input, clock, profiler, shapes, clipboard</td>
+<td><code>-lglim-system</code></td>
+<td><code>-lglim-system-s</code></td>
+</tr>
+<tr>
+<td><code>graphics</code></td>
+<td>window, shaders, buffers, textures, cameras. <strong>Needs <code>system</code>.</strong></td>
+<td><code>-lglim-graphics</code></td>
+<td><code>-lglim-graphics-s</code></td>
+</tr>
+<tr>
+<td><code>audio</code></td>
+<td><code>Sound</code>, <code>Music</code>, <code>AudioDevice</code></td>
+<td><code>-lglim-audio</code></td>
+<td><code>-lglim-audio-s</code></td>
+</tr>
+<tr>
+<td><code>widgets</code></td>
+<td><code>Textbox</code>. <strong>Needs <code>system</code>.</strong></td>
+<td><code>-lglim-widgets</code></td>
+<td><code>-lglim-widgets-s</code></td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-plaintext">GLIM/
+  include/    GLIM/ plus GLFW/, GL/, glm/, AL/, STB/, MMP3/   &lt;- the one include path you need
+  lib/        import libraries (-lglim-graphics) and static libraries (-lglim-graphics-s)
+  bin/        the DLLs
+  src/        GLIM's sources
+  scripts/    deps.cmake, which downloads and builds the dependencies
+</code></pre>
+<p>GLFW, GLEW and OpenAL are inside the GLIM libraries. You never link them yourself, and their headers are in the same <code>include</code> folder, so raw <code>glfw*</code>, <code>gl*</code> and <code>al*</code> calls just work (see <a href="../raw-opengl/">Raw OpenGL</a>).</p>
+<h2 id="step-2-compile-and-link-your-program">Step 2: compile and link your program<a class="anchor" href="#step-2-compile-and-link-your-program" aria-label="Link to this section">#</a></h2>
+<p>You always need two paths, <code>-IGLIM/include</code> and <code>-LGLIM/lib</code>, and the libraries of the modules you use. List the modules your code calls into (like SFML): a program that only opens a window needs <code>graphics</code> and <code>system</code>.</p>
+<p><strong>Dev build: DLLs</strong> (fast to link, needs <code>GLIM/bin</code> on <code>PATH</code> to run):</p>
+<pre><code class="language-bash">g++ -std=c++20 main.cpp -o app.exe -IC:/GLIM/include -LC:/GLIM/lib -lglim-graphics -lglim-system
+</code></pre>
+<p><strong>Release build: static</strong> (one exe, no GLIM DLLs, no GLFW/GLEW/OpenAL files to ship):</p>
+<pre><code class="language-bash">g++ -std=c++20 -O3 -DNDEBUG main.cpp -o app.exe -IC:/GLIM/include -LC:/GLIM/lib -static -s -mwindows -lglim-graphics-s -lglim-system-s
+</code></pre>
+<p>Add <code>-lglim-audio</code> / <code>-lglim-audio-s</code> for sound and <code>-lglim-widgets</code> / <code>-lglim-widgets-s</code> for widgets. The static libraries already contain the Windows libraries they need (<code>opengl32</code>, <code>gdi32</code>, ...), so those are not listed either.</p>
+<p>If your own code calls OpenGL functions directly (<code>glViewport</code>, <code>glEnable</code>, <code>glBlendFunc</code>, ...), add <code>-lopengl32</code> after the GLIM libraries in a dev (DLL) build. Those older OpenGL functions come from Windows, not from GLIM. Everything newer goes through GLEW, which is already inside <code>graphics</code>.</p>
+<p>A ready-made project Makefile with a dev build, a release build and asset copying is in <a href="https://github.com/Krishiv00/GLIM/blob/main/templates/Makefile" target="_blank" rel="noopener"><code>templates/Makefile</code></a>. Set <code>GLIM_DIR</code> and <code>GLIM_MODULES</code> at the top and it is done.</p>
+<p>In your own code you always include with the <code>GLIM/</code> prefix:</p>
+<pre><code class="language-cpp">#include "GLIM/Graphics.hpp"   // window, shader, vertex array, cameras, textures, plus all of System
+#include "GLIM/Audio.hpp"      // Sound, Music (AudioDevice comes with them)
+#include "GLIM/Widgets/Textbox.hpp"
+</code></pre>
+<p><code>GLIM/Graphics.hpp</code> already includes the whole <code>System</code> module (vectors, input, clock, profiler, shapes, clipboard), so one include is enough for most programs.</p>
+<h2 id="step-3-working-directory">Step 3: working directory<a class="anchor" href="#step-3-working-directory" aria-label="Link to this section">#</a></h2>
+<p>Textures, sounds and shader files (<code>LoadFromFile</code>) are loaded with <strong>relative paths</strong>, resolved against the <em>working directory</em> of the running program, not the location of the <code>.exe</code>. Shaders written as strings in your code don't depend on it.</p>
+<h2 id="check-it-works">Check it works<a class="anchor" href="#check-it-works" aria-label="Link to this section">#</a></h2>
+<p>Copy the <a href="../bp-window/">empty window boilerplate</a>, build it, and run it. You should get a dark window whose title shows the FPS. If the window fails to open, see <a href="../troubleshooting/">Troubleshooting</a>.</p>
+<h2 id="debug-and-release-builds">Debug and release builds<a class="anchor" href="#debug-and-release-builds" aria-label="Link to this section">#</a></h2>
+<p><code>assert</code> checks (zero-length <code>Normalize()</code>, using a texture or shader before loading, missing vertex layout, ...) inside GLIM's compiled code are active in the DLLs (the dev libraries) and compiled out of the static libraries (the release libraries). Asserts in GLIM's headers follow your own program's <code>NDEBUG</code>. Everything else, including shader error reporting, behaves the same in both.</p>
+<h2 id="what-the-build-does-not-do">What the build does not do<a class="anchor" href="#what-the-build-does-not-do" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Don't define <code>STB_IMAGE_IMPLEMENTATION</code> or <code>MINIMP3_IMPLEMENTATION</code> yourself.</strong> GLIM's sources already do, and the libraries contain the result.</li>
+<li><strong>Don't link GLFW, GLEW or OpenAL on top of GLIM.</strong> A second copy would clash with the one inside GLIM.</li>
+<li><strong>The dependency versions are pinned in <code>scripts/deps.cmake</code></strong> (GLFW 3.4, GLEW 2.2.0, GLM 1.0.1, OpenAL Soft 1.24.3). To change one, edit its version and hash near the top of that file and run <code>make</code> again.</li>
+</ul>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../"><small>Previous</small>Introduction</a><a class="next" href="../first-window/"><small>Next</small>Your first window</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#requirements" data-id="requirements">Requirements</a><a href="#step-1-build-glim" data-id="step-1-build-glim">Step 1: build GLIM</a><a class="sub" href="#what-you-get" data-id="what-you-get">What you get</a><a href="#step-2-compile-and-link-your-program" data-id="step-2-compile-and-link-your-program">Step 2: compile and link your program</a><a href="#step-3-working-directory" data-id="step-3-working-directory">Step 3: working directory</a><a href="#check-it-works" data-id="check-it-works">Check it works</a><a href="#debug-and-release-builds" data-id="debug-and-release-builds">Debug and release builds</a><a href="#what-the-build-does-not-do" data-id="what-the-build-does-not-do">What the build does not do</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

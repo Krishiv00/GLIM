@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Textures - GLIM Docs</title>
+  <meta name="description" content="GLIM has three texture classes, each for a different job.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/textures/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures" class="current" aria-current="page">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="textures">Textures</h1>
+<p>GLIM has three texture classes, each for a different job:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>gl::Texture</code></td>
+<td>An image loaded from a file, sampled in shaders as <code>sampler2D</code></td>
+</tr>
+<tr>
+<td><code>gl::GpuTexture</code></td>
+<td>A writable floating-point image for <a href="../ssbo-compute/">compute shaders</a></td>
+</tr>
+<tr>
+<td><code>gl::CubemapTexture</code></td>
+<td>A cube map (skybox, reflections) loaded from a single image</td>
+</tr>
+</tbody></table></div>
+<p>To draw <em>into</em> a texture, see <a href="../render-target/">RenderTarget</a>.</p>
+<h2 id="texture">Texture<a class="anchor" href="#texture" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">gl::Texture texture(0);                                // 0 = texture unit
+if (!texture.LoadFromFile("assets/crate.png")) {
+    // file missing or unsupported
+}
+</code></pre>
+<p>The constructor argument is the <strong>texture unit</strong> this texture binds to (its "binding"). A shader's <code>sampler2D</code> reads from a unit, so you connect them in three steps:</p>
+<pre><code class="language-cpp">// 1. choose the unit when creating (or later with SetBinding)
+gl::Texture texture(0);
+(void)texture.LoadFromFile("assets/crate.png");
+
+// 2. each frame: bind the texture to its unit
+texture.Bind();
+
+// 3. tell the sampler which unit to read, once
+shader.SetUniform&lt;int&gt;("u_Texture", 0);
+</code></pre>
+<pre><code class="language-glsl">uniform sampler2D u_Texture;
+in vec2 v_UV;
+out vec4 FragColor;
+void main() { FragColor = texture(u_Texture, v_UV); }
+</code></pre>
+<p>For several textures use different units (<code>0</code>, <code>1</code>, ...), bind each, and give each sampler its unit number.</p>
+<h3 id="behaviour">Behaviour<a class="anchor" href="#behaviour" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Supported images: whatever <code>stb_image</code> reads (PNG, JPG, BMP, TGA, ...), with 1 to 4 channels.</li>
+<li>The image is <strong>flipped vertically</strong> on load, so texture coordinate <code>(0, 0)</code> is the bottom-left corner of the picture.</li>
+<li>Mipmaps are generated.</li>
+<li>Rows are read with 1-byte alignment, so images with 1 or 3 channels load correctly at any width.</li>
+<li>Defaults are <strong>repeat on</strong> and <strong>smoothing off</strong> (nearest-neighbour filtering), which suits pixel art. Switch on smoothing for photos.</li>
+<li>Loading again on the same object replaces the old image.</li>
+</ul>
+<pre><code class="language-cpp">texture.SetSmooth(true);      // linear + mipmap filtering
+texture.SetRepeated(false);   // clamp to edge instead of tiling
+</code></pre>
+<h3 id="members">Members<a class="anchor" href="#members" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Texture()</code> / <code>Texture(unsigned int binding)</code></td>
+<td>Create, optionally with the texture unit</td>
+</tr>
+<tr>
+<td><code>bool LoadFromFile(path)</code></td>
+<td><code>[[nodiscard]]</code>. <code>false</code> if the file can't be read</td>
+</tr>
+<tr>
+<td><code>void Bind() const</code></td>
+<td>Activate its unit and bind it. Asserts if nothing is loaded.</td>
+</tr>
+<tr>
+<td><code>void SetBinding(unsigned int)</code> / <code>GetBinding()</code></td>
+<td>The texture unit</td>
+</tr>
+<tr>
+<td><code>void SetSmooth(bool)</code></td>
+<td>Linear filtering with mipmaps vs nearest</td>
+</tr>
+<tr>
+<td><code>void SetRepeated(bool)</code></td>
+<td>Repeat vs clamp to edge</td>
+</tr>
+<tr>
+<td><code>void Clear(glm::vec4 color = (0,0,0,1))</code></td>
+<td>Fill with a color (<code>glClearTexImage</code>)</td>
+</tr>
+<tr>
+<td><code>unsigned int GetId() const</code></td>
+<td>The OpenGL texture object</td>
+</tr>
+</tbody></table></div>
+<h3 id="complete-textured-sprite">Complete textured sprite<a class="anchor" href="#complete-textured-sprite" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-cpp">gl::Shader shader(
+    R"(
+        #version 460 core
+
+        layout(location = 0) in vec2 a_Position;
+        layout(location = 1) in vec2 a_UV;
+
+        uniform mat4 u_Camera;
+
+        out vec2 v_UV;
+
+        void main() {
+            v_UV = a_UV;
+            gl_Position = u_Camera * vec4(a_Position, 0.0, 1.0);
+        }
+    )",
+
+    R"(
+        #version 460 core
+
+        in vec2 v_UV;
+
+        uniform sampler2D u_Texture;
+
+        out vec4 FragColor;
+
+        void main() {
+            FragColor = texture(u_Texture, v_UV);
+        }
+    )"
+);
+
+gl::Texture sprite(0);
+if (!sprite.LoadFromFile("assets/player.png")) return 1;
+
+gl::VertexArray quad(gl::PrimitiveType::Triangles);
+quad.PushLayout&lt;float&gt;(2);   // position
+quad.PushLayout&lt;float&gt;(2);   // uv
+quad.Append(
+    100.f, 100.f, 0.f, 1.f,
+    164.f, 100.f, 1.f, 1.f,
+    164.f, 164.f, 1.f, 0.f,
+    100.f, 100.f, 0.f, 1.f,
+    164.f, 164.f, 1.f, 0.f,
+    100.f, 164.f, 0.f, 0.f
+);
+
+shader.SetUniform&lt;int&gt;("u_Texture", 0);
+
+// each frame
+shader.SetUniform("u_Camera", camera);
+sprite.Bind();
+quad.Draw();
+</code></pre>
+<p>Transparent PNGs work because alpha blending is enabled.</p>
+<h2 id="gputexture">GpuTexture<a class="anchor" href="#gputexture" aria-label="Link to this section">#</a></h2>
+<p>A 32-bit float RGBA image (<code>GL_RGBA32F</code>) bound as a <strong>read/write image</strong> for compute shaders, such as a simulation grid or a compute-shader-generated picture.</p>
+<pre><code class="language-cpp">gl::GpuTexture image(0);       // image unit 0
+image.Create(1280, 720);       // zero-filled
+image.Bind();                  // binds it as image unit 0, read/write
+image.Clear(glm::vec4(0.f));
+</code></pre>
+<pre><code class="language-glsl">layout(rgba32f, binding = 0) uniform image2D u_Image;
+// in main(): imageStore(u_Image, ivec2(gl_GlobalInvocationID.xy), vec4(1.0, 0.0, 0.0, 1.0));
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GpuTexture()</code> / <code>GpuTexture(unsigned int binding)</code></td>
+<td>The binding is the <strong>image</strong> unit</td>
+</tr>
+<tr>
+<td><code>void Create(width, height)</code></td>
+<td>(Re)create, zero-filled</td>
+</tr>
+<tr>
+<td><code>void Bind() const</code></td>
+<td>Bind as a read/write image at its binding</td>
+</tr>
+<tr>
+<td><code>void SetBinding(unsigned int)</code> / <code>GetBinding()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>void Clear(glm::vec4)</code></td>
+<td>Fill with a color</td>
+</tr>
+<tr>
+<td><code>void SetSmooth(bool)</code>, <code>void SetRepeated(bool)</code></td>
+<td>Sampler state</td>
+</tr>
+<tr>
+<td><code>unsigned int GetId() const</code></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p>After a compute shader writes to it, use <a href="../ssbo-compute/#memory-barriers"><code>gl::Barrier(gl::BarrierType::Image)</code></a> before reading the results elsewhere.</p>
+<h2 id="cubemaptexture">CubemapTexture<a class="anchor" href="#cubemaptexture" aria-label="Link to this section">#</a></h2>
+<p>Loads all six faces from <strong>one image in a horizontal cross layout</strong>, 4 faces wide and 3 tall:</p>
+<pre><code class="language-plaintext">          [ +Y ]
+[ -X ]  [ +Z ]  [ +X ]  [ -Z ]
+          [ -Y ]
+</code></pre>
+<p>Each face is <code>width / 4</code> by <code>height / 3</code> pixels.</p>
+<pre><code class="language-cpp">gl::CubemapTexture sky(1);                    // texture unit 1
+if (!sky.LoadFromFile("assets/sky_cross.png")) return 1;
+
+sky.Bind();
+shader.SetUniform&lt;int&gt;("u_Skybox", 1);
+</code></pre>
+<pre><code class="language-glsl">uniform samplerCube u_Skybox;
+// vec4 color = texture(u_Skybox, direction);
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>CubemapTexture()</code> / <code>CubemapTexture(unsigned int binding)</code></td>
+<td>Texture unit</td>
+</tr>
+<tr>
+<td><code>bool LoadFromFile(path)</code></td>
+<td><code>[[nodiscard]]</code></td>
+</tr>
+<tr>
+<td><code>void Bind() const</code></td>
+<td>Activate its unit and bind as a cube map</td>
+</tr>
+<tr>
+<td><code>void SetBinding(unsigned int)</code> / <code>GetBinding()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>void SetSmooth(bool)</code></td>
+<td>Linear vs nearest (no mipmaps)</td>
+</tr>
+<tr>
+<td><code>unsigned int GetId() const</code></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p>All three classes are move-only.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../cameras/"><small>Previous</small>Cameras</a><a class="next" href="../render-target/"><small>Next</small>RenderTarget</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#texture" data-id="texture">Texture</a><a class="sub" href="#behaviour" data-id="behaviour">Behaviour</a><a class="sub" href="#members" data-id="members">Members</a><a class="sub" href="#complete-textured-sprite" data-id="complete-textured-sprite">Complete textured sprite</a><a href="#gputexture" data-id="gputexture">GpuTexture</a><a href="#cubemaptexture" data-id="cubemaptexture">CubemapTexture</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

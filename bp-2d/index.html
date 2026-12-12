@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2D triangle - GLIM Docs</title>
+  <meta name="description" content="A colored triangle in pixel coordinates, with a Camera2D. It shows the full 2D drawing path: window, shader, vertex array, camera, draw.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/bp-2d/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d" class="current" aria-current="page">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="boilerplate-2d-triangle">Boilerplate: 2D triangle</h1>
+<p>A colored triangle in pixel coordinates, with a <code>Camera2D</code>. It shows the full 2D drawing path: window, shader, vertex array, camera, draw.</p>
+<p><strong>Source:</strong> <code>examples/triangle2d.cpp</code>, a single file. The shaders are embedded as strings.</p>
+<pre><code class="language-cpp">// GLIM - 2D triangle
+// Draws a colored triangle in pixel coordinates using Camera2D.
+
+#include "GLIM/Graphics.hpp"
+
+int main() {
+    gl::Window window(1280, 720, "GLIM - 2D Triangle", gl::Mode::Mode2D);
+
+    gl::Shader shader(
+        // vertex shader code
+        R"(
+            #version 460 core
+
+            layout(location = 0) in vec2 a_Position;
+            layout(location = 1) in vec3 a_Color;
+
+            uniform mat4 u_Camera;
+
+            out vec3 v_Color;
+
+            void main() {
+                v_Color = a_Color;
+                gl_Position = u_Camera * vec4(a_Position, 0.0, 1.0);
+            }
+        )",
+
+        // fragment shader code
+        R"(
+            #version 460 core
+
+            in vec3 v_Color;
+
+            out vec4 FragColor;
+
+            void main() {
+                FragColor = vec4(v_Color, 1.0);
+            }
+        )"
+    );
+
+    gl::VertexArray triangle(gl::PrimitiveType::Triangles);
+    triangle.PushLayout&lt;float&gt;(2); // position: vec2
+    triangle.PushLayout&lt;float&gt;(3); // color: vec3
+
+    triangle.Append(
+        640.f, 140.f, 1.f, 0.f, 0.f, // top - red
+        440.f, 540.f, 0.f, 1.f, 0.f, // left - green
+        840.f, 540.f, 0.f, 0.f, 1.f  // right - blue
+    );
+
+    gl::Camera2D camera(gl::Vector2f(), gl::Vector2f(window.GetSize()));
+
+    while (window.IsOpen()) {
+        while (const std::optional&lt;gl::Event&gt; event = window.PollEvents()) {
+            if (const auto* key = event-&gt;getIf&lt;gl::Event::KeyPressed&gt;()) {
+                if (key-&gt;Scancode == gl::Keyboard::Scancode::Escape) {
+                    window.Close();
+                }
+            }
+
+            // keep the visible area in sync with the window size
+            if (const auto* resized = event-&gt;getIf&lt;gl::Event::Resized&gt;()) {
+                camera.SetSize(gl::Vector2f(resized-&gt;Size));
+            }
+        }
+
+        window.Clear(gl::Color(0.08f, 0.09f, 0.12f));
+
+        shader.Use();
+        shader.SetUniform("u_Camera", camera);
+        triangle.Draw();
+
+        window.Display();
+    }
+}
+</code></pre>
+<h2 id="how-it-fits-together">How it fits together<a class="anchor" href="#how-it-fits-together" aria-label="Link to this section">#</a></h2>
+<p><strong>Layout and locations.</strong> <code>PushLayout&lt;float&gt;(2)</code> is the first attribute, so it feeds <code>layout(location = 0)</code> (the position). <code>PushLayout&lt;float&gt;(3)</code> is the second, <code>layout(location = 1)</code> (the color). Each <code>Append</code> row must supply exactly those 2 + 3 floats per vertex, in that order. See <a href="../vertex-array/">VertexArray</a>.</p>
+<p><strong>Pixel coordinates.</strong> <code>Camera2D(position, size)</code> maps a <code>size</code>-pixel area of the world to the window. With position <code>(0, 0)</code> and size equal to the window, vertex coordinates are window pixels: <code>(0, 0)</code> top-left, y downwards.</p>
+<p><strong>Camera uniform.</strong> <code>shader.SetUniform("u_Camera", camera)</code> uploads the camera's view-projection matrix, which the vertex shader multiplies with each position. See <a href="../cameras/">Cameras</a>.</p>
+<p><strong>Resizing.</strong> The window sets the OpenGL viewport for you. The <code>Resized</code> handler keeps the camera's visible area equal to the window so pixels stay square.</p>
+<div class="callout tip"><p class="callout-title">Tip</p>
+<p>A <code>Camera2D</code> is required here to work in pixel space. If you prefer working in NDC space instead (i.e. [-1, 1]), you can skip the camera entirely.</p>
+</div>
+<h2 id="make-it-yours">Make it yours<a class="anchor" href="#make-it-yours" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Change the shape: change the <code>Append</code> data, or set the primitive type with <code>gl::PrimitiveType::TriangleStrip</code> / <code>Lines</code> / <code>Points</code>.</li>
+<li>Add a texture: <a href="../textures/">Textures</a> has a textured-quad recipe in <a href="../recipes/">Recipes</a>.</li>
+<li>Draw many shapes: keep one <code>VertexArray</code> per mesh, or <code>Clear()</code> and re-<code>Append</code> one every frame.</li>
+</ul>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../bp-window/"><small>Previous</small>Empty window</a><a class="next" href="../bp-3d/"><small>Next</small>3D scene with a cube</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#how-it-fits-together" data-id="how-it-fits-together">How it fits together</a><a href="#make-it-yours" data-id="make-it-yours">Make it yours</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

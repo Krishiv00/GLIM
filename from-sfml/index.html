@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coming from SFML - GLIM Docs</title>
+  <meta name="description" content="GLIM deliberately mirrors SFML 3, so most of your reflexes carry over. This page maps the SFML calls you know to their GLIM equivalents, and lists where the two genuinely differ.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/from-sfml/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml" class="current" aria-current="page">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="coming-from-sfml">Coming from SFML</h1>
+<p>GLIM deliberately mirrors <strong>SFML 3</strong>, so most of your reflexes carry over. This page maps the SFML calls you know to their GLIM equivalents, and lists where the two genuinely differ.</p>
+<h2 id="quick-translation">Quick translation<a class="anchor" href="#quick-translation" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>SFML 3</th>
+<th>GLIM</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sf::RenderWindow window(sf::VideoMode({1280, 720}), "T")</code></td>
+<td><code>gl::Window window(1280, 720, "T", gl::Mode::Mode2D)</code></td>
+</tr>
+<tr>
+<td><code>window.IsOpen()</code></td>
+<td><code>window.IsOpen()</code></td>
+</tr>
+<tr>
+<td><code>window.pollEvent()</code></td>
+<td><code>window.PollEvents()</code></td>
+</tr>
+<tr>
+<td><code>event-&gt;getIf&lt;sf::Event::KeyPressed&gt;()</code></td>
+<td><code>event-&gt;getIf&lt;gl::Event::KeyPressed&gt;()</code></td>
+</tr>
+<tr>
+<td><code>event-&gt;is&lt;sf::Event::Closed&gt;()</code></td>
+<td>none, see <a href="#differences">differences</a></td>
+</tr>
+<tr>
+<td><code>key-&gt;scancode</code></td>
+<td><code>key-&gt;Scancode</code></td>
+</tr>
+<tr>
+<td><code>resized-&gt;size</code></td>
+<td><code>resized-&gt;Size</code></td>
+</tr>
+<tr>
+<td><code>sf::Keyboard::isKeyPressed(sf::Keyboard::Scancode::W)</code></td>
+<td><code>gl::Keyboard::IsKeyPressed(gl::Keyboard::Scancode::W)</code></td>
+</tr>
+<tr>
+<td><code>sf::Mouse::isButtonPressed(sf::Mouse::Button::Left)</code></td>
+<td><code>gl::Mouse::IsButtonPressed(gl::Mouse::Button::Left)</code></td>
+</tr>
+<tr>
+<td><code>sf::Mouse::getPosition(window)</code></td>
+<td><code>gl::Mouse::GetPosition(window)</code></td>
+</tr>
+<tr>
+<td><code>sf::Mouse::setPosition(pos, window)</code></td>
+<td><code>gl::Mouse::SetPosition(window, pos)</code> (argument order differs)</td>
+</tr>
+<tr>
+<td><code>window.clear(sf::Color::Black)</code></td>
+<td><code>window.Clear(gl::Color::Black)</code></td>
+</tr>
+<tr>
+<td><code>window.display()</code></td>
+<td><code>window.Display()</code></td>
+</tr>
+<tr>
+<td><code>window.close()</code></td>
+<td><code>window.Close()</code></td>
+</tr>
+<tr>
+<td><code>window.setFramerateLimit(60)</code></td>
+<td><code>window.SetFramerateLimit(60)</code></td>
+</tr>
+<tr>
+<td><code>window.setVerticalSyncEnabled(true)</code></td>
+<td><code>window.SetVsync(true)</code></td>
+</tr>
+<tr>
+<td><code>window.setTitle("x")</code></td>
+<td><code>window.SetTitle("x")</code></td>
+</tr>
+<tr>
+<td><code>window.setMouseCursorVisible(false)</code></td>
+<td><code>window.SetMouseVisible(false)</code></td>
+</tr>
+<tr>
+<td><code>window.setKeyRepeatEnabled(false)</code></td>
+<td><code>window.SetKeyRepeatEnabled(false)</code></td>
+</tr>
+<tr>
+<td><code>window.getSize()</code></td>
+<td><code>window.GetSize()</code></td>
+</tr>
+<tr>
+<td><code>sf::Vector2f</code> / <code>sf::Vector2i</code> / <code>sf::Vector2u</code></td>
+<td><code>gl::Vector2f</code> / <code>Vector2i</code> / <code>Vector2u</code></td>
+</tr>
+<tr>
+<td><code>v.length()</code>, <code>v.normalized()</code>, <code>v.dot(w)</code></td>
+<td><code>v.Length()</code>, <code>v.Normalize()</code>, <code>v.Dot(w)</code></td>
+</tr>
+<tr>
+<td><code>sf::Clock::restart().asSeconds()</code></td>
+<td><code>clock.Restart()</code> (already <code>float</code> seconds)</td>
+</tr>
+<tr>
+<td><code>clock.getElapsedTime().asSeconds()</code></td>
+<td><code>clock.GetElapsedTime()</code></td>
+</tr>
+<tr>
+<td><code>sf::Texture::loadFromFile(path)</code></td>
+<td><code>gl::Texture::LoadFromFile(path)</code></td>
+</tr>
+<tr>
+<td><code>sf::Shader::loadFromFile(...)</code></td>
+<td><code>gl::Shader::LoadFromFile(vert, frag)</code>, or <code>gl::Shader(vertSource, fragSource)</code> / <code>LoadFromSource</code> for GLSL strings</td>
+</tr>
+<tr>
+<td><code>shader.setUniform("u", 1.f)</code></td>
+<td><code>shader.SetUniform&lt;float&gt;("u", 1.f)</code></td>
+</tr>
+<tr>
+<td><code>sf::View</code></td>
+<td><code>gl::Camera2D</code></td>
+</tr>
+<tr>
+<td><code>sf::Music</code>, <code>sf::Sound</code></td>
+<td><code>gl::Music</code>, <code>gl::Sound</code> (plus a <code>gl::AudioDevice</code>)</td>
+</tr>
+<tr>
+<td><code>rect.findIntersection(other)</code></td>
+<td><code>gl::Intersects(rect, other)</code></td>
+</tr>
+<tr>
+<td><code>sf::Color(255, 128, 0)</code></td>
+<td><code>gl::Color(1.f, 0.5f, 0.f)</code></td>
+</tr>
+</tbody></table></div>
+<p>A typical SFML loop becomes:</p>
+<pre><code class="language-cpp">// SFML 3
+while (window.IsOpen()) {
+    while (const std::optional event = window.pollEvent()) {
+        if (event-&gt;is&lt;sf::Event::Closed&gt;()) window.close();
+    }
+    window.clear();
+    window.draw(shape);
+    window.display();
+}
+</code></pre>
+<pre><code class="language-cpp">// GLIM
+while (window.IsOpen()) {
+    while (const std::optional&lt;gl::Event&gt; event = window.PollEvents()) {
+        // no Closed event needed
+    }
+    window.Clear();
+    shader.Use();
+    shader.SetUniform("u_Camera", camera);
+    vertices.Draw();
+    window.Display();
+}
+</code></pre>
+<h2 id="differences">Differences<a class="anchor" href="#differences" aria-label="Link to this section">#</a></h2>
+<p><strong>No <code>Closed</code> event.</strong> The close button makes <code>IsOpen()</code> return <code>false</code> by itself.</p>
+<p><strong>No <code>draw()</code> and no <code>Drawable</code>.</strong> SFML draws objects with <code>window.draw(sprite)</code>. In GLIM you draw by binding a shader, setting uniforms and calling <code>Draw()</code> on a <code>VertexArray</code>. There are no built-in sprites, shapes or text. A sprite is a textured quad (see <a href="../textures/">Textures</a>); a rectangle is 6 vertices. That's the price and the benefit: you control the shader and the vertex format completely.</p>
+<p><strong>Colors are floats.</strong> <code>gl::Color</code> uses <code>0.0</code> to <code>1.0</code>, not <code>0</code> to <code>255</code>.</p>
+<p><strong>Time is a <code>float</code> of seconds.</strong> There is no <code>sf::Time</code> type.</p>
+<p><strong>The mode is explicit.</strong> <code>gl::Window</code> takes <code>Mode2D</code> or <code>Mode3D</code> since it configures depth testing and culling. SFML has no equivalent because it is 2D-first.</p>
+<p><strong>Audio needs a device object.</strong> Create one <code>gl::AudioDevice</code> before any <code>Sound</code> or <code>Music</code>.</p>
+<p><strong>Shaders are <code>Use()</code>d explicitly.</strong> SFML binds a shader as part of <code>draw(..., &amp;shader)</code>. In GLIM you call <code>shader.Use()</code> before drawing. <code>SetUniform</code> binds the shader itself, so uniforms always reach the right program.</p>
+<p><strong>Cameras give a matrix.</strong> <code>sf::View</code> is applied to a render target for you. <code>gl::Camera2D</code> and <code>gl::Camera3D</code> produce a matrix that <em>your shader</em> multiplies positions by.</p>
+<p><strong>Window sizes and positions.</strong> Positions in <code>Mouse::GetPosition</code> are in window pixels like SFML, but 2D world coordinates only match them when the <code>Camera2D</code> size equals the window size, position is <code>(0, 0)</code> and zoom is <code>1</code>.</p>
+<p><strong>There is no <code>sf::RenderTexture</code> class.</strong> Use <a href="../render-target/"><code>RenderTarget</code></a>.</p>
+<h2 id="what-glim-adds-over-sfml">What GLIM adds over SFML<a class="anchor" href="#what-glim-adds-over-sfml" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>A real 3D mode with a ready-made first-person <a href="../cameras/#camera3d"><code>Camera3D</code></a>.</li>
+<li>Programmable everything: your own vertex layouts, shaders, compute shaders, SSBOs.</li>
+<li>Direct access to OpenGL when you need it (<a href="../raw-opengl/">Using raw OpenGL</a>): the main gap in SFML.</li>
+</ul>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../recipes/"><small>Previous</small>Recipes</a><a class="next" href="../troubleshooting/"><small>Next</small>Troubleshooting</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#quick-translation" data-id="quick-translation">Quick translation</a><a href="#differences" data-id="differences">Differences</a><a href="#what-glim-adds-over-sfml" data-id="what-glim-adds-over-sfml">What GLIM adds over SFML</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

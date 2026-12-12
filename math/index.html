@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vectors and colors - GLIM Docs</title>
+  <meta name="description" content="The Vector2 and Vector3 types (Vector2f, Vector3i, and so on) with their operations, plus the gl::Color type.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/math/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math" class="current" aria-current="page">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="vectors-and-colors">Vectors and colors</h1>
+<p>The <code>Vector2</code> and <code>Vector3</code> types (<code>Vector2f</code>, <code>Vector3i</code>, and so on) with their operations, plus the <code>gl::Color</code> type.</p>
+<pre><code class="language-cpp">#include "GLIM/Graphics.hpp"   // includes System/Vector2.hpp, Vector3.hpp and Graphics/Color.hpp
+</code></pre>
+<h2 id="vector2-and-vector3">Vector2 and Vector3<a class="anchor" href="#vector2-and-vector3" aria-label="Link to this section">#</a></h2>
+<p><code>gl::Vector2&lt;T&gt;</code> and <code>gl::Vector3&lt;T&gt;</code> are small templated structs with public <code>x</code>, <code>y</code> (and <code>z</code>) members, initialised to zero.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alias</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Vector2f</code>, <code>Vector3f</code></td>
+<td><code>float</code></td>
+</tr>
+<tr>
+<td><code>Vector2i</code>, <code>Vector3i</code></td>
+<td><code>int</code></td>
+</tr>
+<tr>
+<td><code>Vector2u</code>, <code>Vector3u</code></td>
+<td><code>unsigned int</code></td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">gl::Vector2f a(1.f, 2.f);
+gl::Vector3f p;                       // (0, 0, 0)
+gl::Vector2u size = window.GetSize();
+gl::Vector2f sizeF(size);             // convert between element types
+</code></pre>
+<p>Converting between element types (<code>Vector2u</code> to <code>Vector2f</code>, etc.) uses a converting constructor and is implicit where C++ allows it.</p>
+<h3 id="operators">Operators<a class="anchor" href="#operators" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Expression</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>a + b</code>, <code>a - b</code>, <code>-a</code></td>
+<td>Component-wise</td>
+</tr>
+<tr>
+<td><code>a += b</code>, <code>a -= b</code></td>
+<td>In place</td>
+</tr>
+<tr>
+<td><code>a * s</code>, <code>s * a</code>, <code>a *= s</code></td>
+<td>Scale by a scalar of the same type</td>
+</tr>
+<tr>
+<td><code>a / s</code>, <code>a /= s</code></td>
+<td>Divide by a scalar</td>
+</tr>
+<tr>
+<td><code>a / b</code>, <code>a /= b</code></td>
+<td>Component-wise division by another vector</td>
+</tr>
+<tr>
+<td><code>a == b</code>, <code>a != b</code></td>
+<td>Exact comparison</td>
+</tr>
+</tbody></table></div>
+<p>Division by zero is caught by an <code>assert</code> in debug builds.</p>
+<h3 id="methods">Methods<a class="anchor" href="#methods" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Vector2</th>
+<th>Vector3</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Dot(b)</code></td>
+<td>scalar</td>
+<td>scalar</td>
+</tr>
+<tr>
+<td><code>Cross(b)</code></td>
+<td>scalar (the z of the 3D cross product)</td>
+<td><code>Vector3</code></td>
+</tr>
+<tr>
+<td><code>LengthSquared()</code></td>
+<td>scalar, no square root</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>Length()</code></td>
+<td>scalar</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>Normalize()</code></td>
+<td>unit vector pointing the same way</td>
+<td>same</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">gl::Vector3f dir = (target - position).Normalize();
+float distance = (target - position).Length();
+float facing = forward.Dot(toEnemy);           // &gt; 0: in front, &lt; 0: behind
+gl::Vector3f up  = right.Cross(forward);
+</code></pre>
+<div class="callout warning"><p class="callout-title">Warning</p>
+<p><code>Normalize()</code> <strong>returns a new vector</strong> (it does not change <code>*this</code>), and it asserts if the length is zero. Guard it:</p>
+<pre><code class="language-cpp">if (move.LengthSquared() &gt; 0.f) move = move.Normalize();
+</code></pre>
+<p>Prefer <code>LengthSquared()</code> for distance comparisons: <code>(a - b).LengthSquared() &lt; r * r</code> avoids the square root.</p>
+</div>
+<div class="callout note"><p class="callout-title">Note</p>
+<p>Be careful with <code>Vector2u</code> / <code>Vector3u</code>: subtracting a larger value from a smaller one wraps around, because they are unsigned.</p>
+</div>
+<h3 id="using-vectors-with-shaders-and-glm">Using vectors with shaders and GLM<a class="anchor" href="#using-vectors-with-shaders-and-glm" aria-label="Link to this section">#</a></h3>
+<p>Vectors are plain structs of floats, so they can go straight into a <a href="../vertex-array/">VertexArray</a> and into <code>SetUniform</code>:</p>
+<pre><code class="language-cpp">vertices.Append(position, color.r, color.g, color.b);        // Vector3f is 3 floats in memory
+shader.SetUniform&lt;gl::Vector3f&gt;("u_LightPos", lightPos);
+</code></pre>
+<p>GLIM vectors do not convert to GLM types automatically. Convert by hand when you need GLM matrix math:</p>
+<pre><code class="language-cpp">glm::vec3 g(v.x, v.y, v.z);
+glm::mat4 model = glm::translate(glm::mat4(1.f), g);
+</code></pre>
+<p>There is no <code>Vector4</code>. Use <code>glm::vec4</code> or four floats.</p>
+<h2 id="color">Color<a class="anchor" href="#color" aria-label="Link to this section">#</a></h2>
+<p><code>gl::Color</code> is four <code>float</code> channels from <code>0</code> to <code>1</code>.</p>
+<pre><code class="language-cpp">gl::Color orange(1.f, 0.5f, 0.f);           // alpha defaults to 1
+gl::Color glass(0.2f, 0.4f, 1.f, 0.5f);     // with alpha
+gl::Color white;                            // default-constructed = white (1, 1, 1, 1)
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>r</code>, <code>g</code>, <code>b</code>, <code>a</code></td>
+<td>The channels</td>
+</tr>
+<tr>
+<td><code>Color::Black</code>, <code>White</code>, <code>Red</code>, <code>Green</code>, <code>Blue</code>, <code>Yellow</code>, <code>Magenta</code>, <code>Cyan</code></td>
+<td>Opaque presets</td>
+</tr>
+<tr>
+<td><code>Color::Transparent</code></td>
+<td><code>(0, 0, 0, 0)</code></td>
+</tr>
+</tbody></table></div>
+<p>Colors are used for <code>window.Clear(color)</code>. To pass one to a shader as a <code>vec4</code>, send the four channels:</p>
+<pre><code class="language-cpp">shader.SetUniform&lt;float&gt;("u_Tint", c.r, c.g, c.b, c.a);
+</code></pre>
+<p>or append them to a vertex: <code>vertices.Append(c)</code> writes all four floats (<code>gl::Color</code> is trivially copyable), matching a <code>PushLayout&lt;float&gt;(4)</code> attribute.</p>
+<p>To use 0-255 values, divide by <code>255.f</code>: <code>gl::Color(255 / 255.f, 128 / 255.f, 0.f)</code>.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../input/"><small>Previous</small>Keyboard and mouse</a><a class="next" href="../time/"><small>Next</small>Clock and Profiler</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#vector2-and-vector3" data-id="vector2-and-vector3">Vector2 and Vector3</a><a class="sub" href="#operators" data-id="operators">Operators</a><a class="sub" href="#methods" data-id="methods">Methods</a><a class="sub" href="#using-vectors-with-shaders-and-glm" data-id="using-vectors-with-shaders-and-glm">Using vectors with shaders and GLM</a><a href="#color" data-id="color">Color</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

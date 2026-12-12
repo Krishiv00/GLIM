@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Using raw OpenGL - GLIM Docs</title>
+  <meta name="description" content="GLIM is a convenience layer, not an environment you have to work inside. It wraps the common cases so you don't have to write the setup yourself, and everything else in OpenGL stays available: the same context, the same objects, in the same program. Whatever GLIM doesn't wrap is not a limitation...">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/raw-opengl/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl" class="current" aria-current="page">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="using-raw-opengl">Using raw OpenGL</h1>
+<p>GLIM is a convenience layer, not an environment you have to work inside. It wraps the common cases so you don't have to write the setup yourself, and everything else in OpenGL stays available: the same context, the same objects, in the same program. Whatever GLIM doesn't wrap is not a limitation of GLIM. Anything you can do with OpenGL, you can do next to it.</p>
+<h2 id="what-you-already-have">What you already have<a class="anchor" href="#what-you-already-have" aria-label="Link to this section">#</a></h2>
+<p>Including <code>GLIM/Graphics.hpp</code> pulls in <code>GL/glew.h</code>, <code>GLFW/glfw3.h</code> and GLM, so every OpenGL 4.6 function and every GLFW function is available. GLIM's objects expose their raw handles:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>GLIM object</th>
+<th>Raw handle</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Window</code></td>
+<td>converts implicitly to <code>GLFWwindow*</code></td>
+</tr>
+<tr>
+<td><code>Shader</code>, <code>ComputeShader</code></td>
+<td><code>GetId()</code>: the program object</td>
+</tr>
+<tr>
+<td><code>Texture</code>, <code>GpuTexture</code>, <code>CubemapTexture</code></td>
+<td><code>GetId()</code>: the texture object</td>
+</tr>
+<tr>
+<td><code>RenderTarget</code></td>
+<td><code>GetId()</code>: the color texture (the framebuffer is private)</td>
+</tr>
+<tr>
+<td><code>SSBO</code></td>
+<td><code>GetId()</code>: the buffer object</td>
+</tr>
+</tbody></table></div>
+<p>So you can mix freely:</p>
+<pre><code class="language-cpp">shader.Use();
+glUniform4f(glGetUniformLocation(shader.GetId(), "u_Color"), 1.f, 0.f, 0.f, 1.f);
+
+glBindTexture(GL_TEXTURE_2D, texture.GetId());
+glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8.f);
+</code></pre>
+<div class="callout note"><p class="callout-title">Note</p>
+<p>The old OpenGL 1.1 functions (<code>glViewport</code>, <code>glEnable</code>, <code>glBlendFunc</code>, <code>glClear</code>, ...) come from Windows' <code>opengl32</code>, not from GLIM. If you call them directly in a dev (DLL) build, add <code>-lopengl32</code> after the GLIM libraries. Static release builds already include it.</p>
+</div>
+<h2 id="rules-for-mixing">Rules for mixing<a class="anchor" href="#rules-for-mixing" aria-label="Link to this section">#</a></h2>
+<ol>
+<li><strong>Same thread, same context.</strong> OpenGL calls must happen on the thread that created the window.</li>
+<li><strong>Don't delete GLIM-owned objects.</strong> If you call <code>glDeleteProgram(shader.GetId())</code>, the destructor will delete it again. Let GLIM free what GLIM created.</li>
+<li><strong>Destroy your own objects before the <code>Window</code>.</strong> Anything you create with raw OpenGL must be deleted while the context still exists, so before <code>main</code> returns and the window is destroyed. A small RAII struct or deleting at the end of <code>main</code> works.</li>
+<li><strong>Restore the state you changed.</strong> GLIM assumes the defaults in <a href="../concepts/#state-glim-sets-up">Core concepts</a>. If you change viewport, blending, culling, depth function or polygon mode, set it back when you are done with it.</li>
+<li><strong>GLIM re-binds what it needs.</strong> <code>VertexArray::Draw</code>, <code>Texture::Bind</code> and <code>SetUniform</code> bind their own objects, so leaving some other VAO or texture bound is safe.</li>
+<li><strong>Programs bound with raw OpenGL.</strong> <code>Shader::Use()</code> does nothing when GLIM already thinks that shader is bound. After calling <code>glUseProgram</code> yourself, call <code>gl::Shader::InvalidateBinding()</code> so the next <code>Use()</code> (or <code>SetUniform</code>) binds again.</li>
+</ol>
+<h2 id="example-uniform-buffer">Example: uniform buffer<a class="anchor" href="#example-uniform-buffer" aria-label="Link to this section">#</a></h2>
+<p><code>SetUniform</code> sets single uniforms. For a block of data shared by several shaders, make a uniform buffer yourself and use it next to GLIM shaders:</p>
+<pre><code class="language-cpp">struct Lights { glm::vec4 positions[4]; glm::vec4 colors[4]; };
+
+GLuint ubo;
+glCreateBuffers(1, &amp;ubo);
+glNamedBufferData(ubo, sizeof(Lights), &amp;lights, GL_DYNAMIC_DRAW);
+glBindBufferBase(GL_UNIFORM_BUFFER, 1, ubo);          // binding point 1
+
+// in GLSL: layout(std140, binding = 1) uniform Lights { vec4 positions[4]; vec4 colors[4]; };
+
+// update, and delete before the window is destroyed
+glNamedBufferSubData(ubo, 0, sizeof(Lights), &amp;lights);
+glDeleteBuffers(1, &amp;ubo);
+</code></pre>
+<h2 id="example-render-state-toggles">Example: render state toggles<a class="anchor" href="#example-render-state-toggles" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);   // wireframe on
+// draw
+glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);   // and back off
+
+glLineWidth(2.f);
+glEnable(GL_SCISSOR_TEST); glScissor(x, y, w, h);   // clip drawing to a rectangle
+glDepthFunc(GL_LEQUAL);                              // e.g. for skyboxes drawn last
+glDisable(GL_CULL_FACE);                             // draw both sides of a mesh
+</code></pre>
+<h2 id="example-glfw-features-glim-doesnt-wrap">Example: GLFW features GLIM doesn't wrap<a class="anchor" href="#example-glfw-features-glim-doesnt-wrap" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">glfwSetWindowAttrib(window, GLFW_RESIZABLE, GLFW_FALSE);
+const char* keyName = glfwGetKeyName(GLFW_KEY_W, 0);                // name of a key on the user's layout
+glfwSetWindowTitle(window, "custom title");
+glfwSetWindowCloseCallback(window, [](GLFWwindow* w) { /* ask before closing */ });
+</code></pre>
+<div class="callout warning"><p class="callout-title">Warning</p>
+<p>GLIM sets its own GLFW callbacks (keyboard, mouse, resize, focus, text, scroll, file drop) on the window. Setting one of these yourself replaces GLIM's, so those events stop arriving. Callbacks GLIM doesn't use (close, window refresh) are safe.</p>
+</div>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../widgets/"><small>Previous</small>Widgets and clipboard</a><a class="next" href="../recipes/"><small>Next</small>Recipes</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#what-you-already-have" data-id="what-you-already-have">What you already have</a><a href="#rules-for-mixing" data-id="rules-for-mixing">Rules for mixing</a><a href="#example-uniform-buffer" data-id="example-uniform-buffer">Example: uniform buffer</a><a href="#example-render-state-toggles" data-id="example-render-state-toggles">Example: render state toggles</a><a href="#example-glfw-features-glim-doesnt-wrap" data-id="example-glfw-features-glim-doesnt-wrap">Example: GLFW features GLIM doesn't wrap</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

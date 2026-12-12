@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Events - GLIM Docs</title>
+  <meta name="description" content="Events tell you that something happened: a key was pressed, the window was resized, the mouse moved. GLIM follows the SFML 3 model: PollEvents() returns a std::optional&lt;gl::Event&gt;, and you ask the event which type it is.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/events/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events" class="current" aria-current="page">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="events">Events</h1>
+<p>Events tell you that something happened: a key was pressed, the window was resized, the mouse moved. GLIM follows the SFML 3 model: <code>PollEvents()</code> returns a <code>std::optional&lt;gl::Event&gt;</code>, and you ask the event which type it is.</p>
+<pre><code class="language-cpp">while (const std::optional&lt;gl::Event&gt; event = window.PollEvents()) {
+    if (const auto* key = event-&gt;getIf&lt;gl::Event::KeyPressed&gt;()) {
+        // key-&gt;Scancode ...
+    }
+}
+</code></pre>
+<h2 id="reading-an-event">Reading an event<a class="anchor" href="#reading-an-event" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bool is&lt;T&gt;() const</code></td>
+<td><code>true</code> if the event is of type <code>T</code></td>
+</tr>
+<tr>
+<td><code>const T* getIf&lt;T&gt;() const</code></td>
+<td>Pointer to the event data if it is a <code>T</code>, otherwise <code>nullptr</code></td>
+</tr>
+</tbody></table></div>
+<p><code>T</code> is one of the nested types listed below, for example <code>gl::Event::Resized</code>. Use <code>is&lt;T&gt;()</code> for events without data, and <code>getIf&lt;T&gt;()</code> when you need the fields.</p>
+<pre><code class="language-cpp">if (event-&gt;is&lt;gl::Event::FocusLost&gt;()) paused = true;
+
+if (const auto* wheel = event-&gt;getIf&lt;gl::Event::MouseWheelScrolled&gt;()) {
+    zoom += wheel-&gt;Delta * 0.1f;
+}
+</code></pre>
+<h2 id="event-types">Event types<a class="anchor" href="#event-types" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Fields</th>
+<th>Sent when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Resized</code></td>
+<td><code>Size</code> (<code>Vector2u</code>)</td>
+<td>The framebuffer size changed. The OpenGL viewport is already updated.</td>
+</tr>
+<tr>
+<td><code>KeyPressed</code></td>
+<td><code>Scancode</code>, <code>ModAlt</code>, <code>ModControl</code>, <code>ModShift</code>, <code>ModSystem</code></td>
+<td>A key went down, and repeatedly while held (see <a href="#key-repeat">key repeat</a>)</td>
+</tr>
+<tr>
+<td><code>KeyReleased</code></td>
+<td>same as <code>KeyPressed</code></td>
+<td>A key was released</td>
+</tr>
+<tr>
+<td><code>TextEntered</code></td>
+<td><code>Unicode</code> (<code>char32_t</code>)</td>
+<td>The user typed a character. Respects keyboard layout and shift.</td>
+</tr>
+<tr>
+<td><code>MouseButtonPressed</code></td>
+<td><code>Button</code>, <code>Position</code> (<code>Vector2i</code>)</td>
+<td>A mouse button went down</td>
+</tr>
+<tr>
+<td><code>MouseButtonReleased</code></td>
+<td><code>Button</code>, <code>Position</code></td>
+<td>A mouse button was released</td>
+</tr>
+<tr>
+<td><code>MouseWheelScrolled</code></td>
+<td><code>Delta</code> (<code>float</code>), <code>Position</code></td>
+<td>The wheel scrolled. <code>Delta</code> is positive when scrolling up/away.</td>
+</tr>
+<tr>
+<td><code>MouseMoved</code></td>
+<td><code>Position</code>, <code>Delta</code> (<code>Vector2i</code>)</td>
+<td>The cursor moved. <code>Delta</code> is the change since the previous <code>MouseMoved</code>.</td>
+</tr>
+<tr>
+<td><code>Dropped</code></td>
+<td><code>Files</code> (<code>std::vector&lt;std::filesystem::path&gt;</code>)</td>
+<td>One or more files were dropped onto the window</td>
+</tr>
+<tr>
+<td><code>MouseEntered</code></td>
+<td>none</td>
+<td>The cursor entered the window</td>
+</tr>
+<tr>
+<td><code>MouseLeft</code></td>
+<td>none</td>
+<td>The cursor left the window</td>
+</tr>
+<tr>
+<td><code>FocusGained</code></td>
+<td>none</td>
+<td>The window became active</td>
+</tr>
+<tr>
+<td><code>FocusLost</code></td>
+<td>none</td>
+<td>The window lost focus</td>
+</tr>
+</tbody></table></div>
+<p>Modifier fields are <code>true</code> while that modifier is held. <code>ModSystem</code> is the Windows / Super / Command key.</p>
+<div class="callout note"><p class="callout-title">Note</p>
+<p>There is no <code>Closed</code> event. When the user clicks the close button, <code>window.IsOpen()</code> becomes <code>false</code> on its own. To intercept closing (for example to ask "save changes?"), register a callback through <a href="../window/#raw-glfw-access">raw GLFW access</a> with <code>glfwSetWindowCloseCallback</code>, and call <code>glfwSetWindowShouldClose(window, GLFW_FALSE)</code> inside it to cancel.</p>
+</div>
+<h2 id="resizing">Resizing<a class="anchor" href="#resizing" aria-label="Link to this section">#</a></h2>
+<p>The OpenGL viewport is updated automatically. <code>Resized::Size</code> is the new framebuffer size, which is what cameras need:</p>
+<pre><code class="language-cpp">if (const auto* resized = event-&gt;getIf&lt;gl::Event::Resized&gt;()) {
+    camera.SetSize(gl::Vector2f(resized-&gt;Size));
+}
+</code></pre>
+<p>A minimized window reports a height of <code>0</code>.</p>
+<h2 id="key-presses">Key presses<a class="anchor" href="#key-presses" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">if (const auto* key = event-&gt;getIf&lt;gl::Event::KeyPressed&gt;()) {
+    if (key-&gt;Scancode == gl::Keyboard::Scancode::Escape) {
+        window.Close();
+    }
+
+    else if (key-&gt;Scancode == gl::Keyboard::Scancode::F11) {
+        window.ToggleFullscreen();
+    }
+
+    else if (key-&gt;Scancode == gl::Keyboard::Scancode::S) {
+        if (key-&gt;ModControl) save();
+    }
+}
+</code></pre>
+<p>The full key list is on <a href="../input/#keys">Keyboard and mouse</a>. For the state of a key at any moment, see <a href="../input/">polled state</a>.</p>
+<h3 id="key-repeat">Key repeat<a class="anchor" href="#key-repeat" aria-label="Link to this section">#</a></h3>
+<p>A held key produces repeated <code>KeyPressed</code> events by default. <code>SetKeyRepeatEnabled(false)</code> makes each physical press send one event:</p>
+<pre><code class="language-cpp">window.SetKeyRepeatEnabled(false);
+</code></pre>
+<p><code>Keyboard::IsKeyPressed</code> is not affected either way.</p>
+<h2 id="text-input">Text input<a class="anchor" href="#text-input" aria-label="Link to this section">#</a></h2>
+<p><code>KeyPressed</code> reports <em>keys</em>; <code>TextEntered</code> reports <em>characters</em>, which is what a text box wants (it knows about shift, caps lock and the keyboard layout):</p>
+<pre><code class="language-cpp">if (const auto* text = event-&gt;getIf&lt;gl::Event::TextEntered&gt;()) {
+    if (text-&gt;Unicode &gt;= 32 &amp;&amp; text-&gt;Unicode &lt; 127) {
+        typed += static_cast&lt;char&gt;(text-&gt;Unicode);
+    }
+}
+</code></pre>
+<p>For a ready-made editing state machine (cursor, selection, word jumps) see the <a href="../widgets/">Textbox widget</a>.</p>
+<h2 id="mouse-events">Mouse events<a class="anchor" href="#mouse-events" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">if (const auto* press = event-&gt;getIf&lt;gl::Event::MouseButtonPressed&gt;()) {
+    if (press-&gt;Button == gl::Mouse::Button::Left) shoot(press-&gt;Position);
+}
+
+if (const auto* moved = event-&gt;getIf&lt;gl::Event::MouseMoved&gt;()) {
+    yaw += moved-&gt;Delta.x * sensitivity;
+    pitch -= moved-&gt;Delta.y * sensitivity;
+}
+</code></pre>
+<p>Positions are in window coordinates in pixels, with <code>(0, 0)</code> at the top-left of the window.</p>
+<p><code>MouseMoved::Delta</code> is computed against the last known cursor position. If you re-centre the cursor with <code>gl::Mouse::SetPosition</code>, GLIM updates that reference too, so recentering does not produce a fake delta.</p>
+<h2 id="file-drop">File drop<a class="anchor" href="#file-drop" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">if (const auto* drop = event-&gt;getIf&lt;gl::Event::Dropped&gt;()) {
+    for (const std::filesystem::path&amp; file : drop-&gt;Files) {
+        // file is the full path of a dropped file
+    }
+}
+</code></pre>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../window/"><small>Previous</small>Window</a><a class="next" href="../input/"><small>Next</small>Keyboard and mouse</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#reading-an-event" data-id="reading-an-event">Reading an event</a><a href="#event-types" data-id="event-types">Event types</a><a href="#resizing" data-id="resizing">Resizing</a><a href="#key-presses" data-id="key-presses">Key presses</a><a class="sub" href="#key-repeat" data-id="key-repeat">Key repeat</a><a href="#text-input" data-id="text-input">Text input</a><a href="#mouse-events" data-id="mouse-events">Mouse events</a><a href="#file-drop" data-id="file-drop">File drop</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

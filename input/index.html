@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keyboard and mouse - GLIM Docs</title>
+  <meta name="description" content="gl::Keyboard and gl::Mouse give you the current state of input at any moment, without waiting for an event. They are static classes: no objects to create.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/input/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input" class="current" aria-current="page">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="keyboard-and-mouse">Keyboard and mouse</h1>
+<p><code>gl::Keyboard</code> and <code>gl::Mouse</code> give you the <strong>current state</strong> of input at any moment, without waiting for an event. They are static classes: no objects to create.</p>
+<pre><code class="language-cpp">if (gl::Keyboard::IsKeyPressed(gl::Keyboard::Scancode::W)) {
+    moveForward();
+}
+
+if (gl::Mouse::IsButtonPressed(gl::Mouse::Button::Left)) {
+    shoot();
+}
+</code></pre>
+<div class="callout warning"><p class="callout-title">Warning</p>
+<p>The polled state is updated while events are processed. If you do not drain <code>window.PollEvents()</code> every frame, <code>IsKeyPressed</code> and <code>IsButtonPressed</code> return stale values.</p>
+</div>
+<h2 id="polling-vs-events">Polling vs events<a class="anchor" href="#polling-vs-events" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Use</th>
+<th>For</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Polled state</strong> (<code>IsKeyPressed</code>)</td>
+<td>Things that continue while a key is held</td>
+<td>Walking, steering, charging</td>
+</tr>
+<tr>
+<td><strong>Events</strong> (<code>KeyPressed</code>, <code>MouseButtonPressed</code>)</td>
+<td>Things that happen once per press</td>
+<td>Jump, toggle menu, shoot a single shot</td>
+</tr>
+</tbody></table></div>
+<h2 id="keyboard">Keyboard<a class="anchor" href="#keyboard" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">static bool Keyboard::IsKeyPressed(Keyboard::Scancode key);
+</code></pre>
+<h3 id="keys">Keys<a class="anchor" href="#keys" aria-label="Link to this section">#</a></h3>
+<p><code>gl::Keyboard::Scancode</code> is an <code>enum class</code> whose values are the GLFW key tokens (so they refer to the <em>key</em>, named for a US layout, not to the character it types).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Names</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Letters</td>
+<td><code>A</code> ... <code>Z</code></td>
+</tr>
+<tr>
+<td>Digits</td>
+<td><code>Num0</code> ... <code>Num9</code></td>
+</tr>
+<tr>
+<td>Function keys</td>
+<td><code>F1</code> ... <code>F25</code></td>
+</tr>
+<tr>
+<td>Arrows</td>
+<td><code>Left</code>, <code>Right</code>, <code>Up</code>, <code>Down</code></td>
+</tr>
+<tr>
+<td>Editing</td>
+<td><code>Space</code>, <code>Enter</code>, <code>Tab</code>, <code>Backspace</code>, <code>Delete</code>, <code>Insert</code>, <code>Escape</code></td>
+</tr>
+<tr>
+<td>Navigation</td>
+<td><code>Home</code>, <code>End</code>, <code>PageUp</code>, <code>PageDown</code></td>
+</tr>
+<tr>
+<td>Modifiers</td>
+<td><code>LShift</code>, <code>RShift</code>, <code>LControl</code>, <code>RControl</code>, <code>LAlt</code>, <code>RAlt</code>, <code>LSuper</code>, <code>RSuper</code>, <code>Menu</code></td>
+</tr>
+<tr>
+<td>Locks and misc</td>
+<td><code>CapsLock</code>, <code>ScrollLock</code>, <code>NumLock</code>, <code>PrintScreen</code>, <code>Pause</code></td>
+</tr>
+<tr>
+<td>Punctuation</td>
+<td><code>Apostrophe</code>, <code>Comma</code>, <code>Minus</code>, <code>Period</code>, <code>Slash</code>, <code>Semicolon</code>, <code>Equal</code>, <code>LeftBracket</code>, <code>Backslash</code>, <code>RightBracket</code>, <code>GraveAccent</code>, <code>World1</code>, <code>World2</code></td>
+</tr>
+<tr>
+<td>Numpad</td>
+<td><code>KP0</code> ... <code>KP9</code>, <code>KPDecimal</code>, <code>KPDivide</code>, <code>KPMultiply</code>, <code>KPSubtract</code>, <code>KPAdd</code>, <code>KPEnter</code>, <code>KPEqual</code></td>
+</tr>
+</tbody></table></div>
+<p>For shift / ctrl / alt as part of a shortcut, the <code>KeyPressed</code> event already carries <code>ModShift</code>, <code>ModControl</code>, <code>ModAlt</code> and <code>ModSystem</code>, so you don't have to poll the modifier keys separately.</p>
+<h2 id="mouse">Mouse<a class="anchor" href="#mouse" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">static bool Mouse::IsButtonPressed(Mouse::Button button);
+static Vector2i Mouse::GetPosition(GLFWwindow* window);
+static void Mouse::SetPosition(GLFWwindow* window, Vector2i position);
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>gl::Mouse::Button</code></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Left</code>, <code>Right</code>, <code>Middle</code></td>
+<td>The three main buttons</td>
+</tr>
+<tr>
+<td><code>Button4</code> ... <code>Button8</code></td>
+<td>Extra buttons</td>
+</tr>
+</tbody></table></div>
+<p>Pass your <code>Window</code> wherever a <code>GLFWwindow*</code> is expected. It converts implicitly:</p>
+<pre><code class="language-cpp">gl::Vector2i pos = gl::Mouse::GetPosition(window);          // pixels from the window's top-left
+gl::Mouse::SetPosition(window, gl::Vector2i(640, 360));     // move the cursor
+</code></pre>
+<p><code>SetPosition</code> also updates the reference point for <code>MouseMoved::Delta</code>, so warping the cursor to the window centre every frame does not create a fake delta. For mouse look, use <a href="../cameras/#mouse-look"><code>SetMouseCaptured</code></a> instead.</p>
+<h3 id="converting-to-world-coordinates-2d">Converting to world coordinates (2D)<a class="anchor" href="#converting-to-world-coordinates-2d" aria-label="Link to this section">#</a></h3>
+<p>With a <code>Camera2D</code> whose size matches the window and no rotation, window pixels map to world positions around the camera's centre:</p>
+<pre><code class="language-cpp">gl::Vector2f screen(gl::Mouse::GetPosition(window));
+gl::Vector2f world = camera.GetCenter() + (screen - camera.GetSize() / 2.f) / camera.GetZoom();
+</code></pre>
+<p>With a rotated camera you would also need to undo the rotation.</p>
+<h3 id="scroll-wheel">Scroll wheel<a class="anchor" href="#scroll-wheel" aria-label="Link to this section">#</a></h3>
+<p>The wheel is only available as an event, <code>MouseWheelScrolled</code>. See <a href="../events/#mouse-events">Events</a>.</p>
+<h2 id="quick-reference">Quick reference<a class="anchor" href="#quick-reference" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Keyboard::IsKeyPressed(Scancode)</code></td>
+<td><code>bool</code>, key currently held</td>
+</tr>
+<tr>
+<td><code>Mouse::IsButtonPressed(Button)</code></td>
+<td><code>bool</code>, button currently held</td>
+</tr>
+<tr>
+<td><code>Mouse::GetPosition(window)</code></td>
+<td><code>Vector2i</code>, cursor in window pixels</td>
+</tr>
+<tr>
+<td><code>Mouse::SetPosition(window, pos)</code></td>
+<td>moves the cursor</td>
+</tr>
+</tbody></table></div>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../events/"><small>Previous</small>Events</a><a class="next" href="../math/"><small>Next</small>Vectors and colors</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#polling-vs-events" data-id="polling-vs-events">Polling vs events</a><a href="#keyboard" data-id="keyboard">Keyboard</a><a class="sub" href="#keys" data-id="keys">Keys</a><a href="#mouse" data-id="mouse">Mouse</a><a class="sub" href="#converting-to-world-coordinates-2d" data-id="converting-to-world-coordinates-2d">Converting to world coordinates (2D)</a><a class="sub" href="#scroll-wheel" data-id="scroll-wheel">Scroll wheel</a><a href="#quick-reference" data-id="quick-reference">Quick reference</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

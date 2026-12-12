@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cameras - GLIM Docs</title>
+  <meta name="description" content="A camera produces one glm::mat4, the view-projection matrix. Camera2D and Camera3D both derive from gl::Camera.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/cameras/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras" class="current" aria-current="page">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="cameras">Cameras</h1>
+<p>A camera produces one <code>glm::mat4</code>, the <strong>view-projection matrix</strong>. <code>Camera2D</code> and <code>Camera3D</code> both derive from <code>gl::Camera</code>:</p>
+<pre><code class="language-cpp">glm::mat4 vp = camera.GetVP();                 // the raw matrix
+shader.SetUniform("u_Camera", camera);         // upload it as a mat4 uniform
+</code></pre>
+<pre><code class="language-glsl">uniform mat4 u_Camera;
+// 2D:  gl_Position = u_Camera * vec4(a_Position, 0.0, 1.0);
+// 3D:  gl_Position = u_Camera * u_Model * vec4(a_Position, 1.0);
+</code></pre>
+<p>Every setter updates the matrix immediately.</p>
+<h2 id="camera2d">Camera2D<a class="anchor" href="#camera2d" aria-label="Link to this section">#</a></h2>
+<p>An orthographic camera in <strong>pixel units</strong>: <code>(0, 0)</code> is the top-left of the view and y grows downwards.</p>
+<pre><code class="language-cpp">gl::Camera2D camera(gl::Vector2f(0.f, 0.f), gl::Vector2f(window.GetSize()));
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>position</code></td>
+<td>World coordinate shown at the <strong>top-left</strong> of the view when the zoom is <code>1</code> and the rotation is <code>0</code></td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td>How much of the world is visible at zoom 1, normally the window size</td>
+</tr>
+</tbody></table></div>
+<p>Zoom and rotation happen around the <strong>centre</strong> of the view, <code>position + size / 2</code>, so the point in the middle of the screen stays there when you zoom or rotate.</p>
+<h3 id="members">Members<a class="anchor" href="#members" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Camera2D()</code></td>
+<td>Position <code>(0,0)</code>, size <code>(1,1)</code>, zoom <code>1</code></td>
+</tr>
+<tr>
+<td><code>Camera2D(position, size)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>void Move(Vector2f delta)</code></td>
+<td>Add to the position</td>
+</tr>
+<tr>
+<td><code>void Rotate(float delta)</code></td>
+<td>Add to the rotation (radians)</td>
+</tr>
+<tr>
+<td><code>void Zoom(float delta)</code></td>
+<td><strong>Add</strong> to the zoom factor</td>
+</tr>
+<tr>
+<td><code>void SetPosition(Vector2f)</code> / <code>GetPosition()</code></td>
+<td>Top-left corner at zoom 1 and rotation 0</td>
+</tr>
+<tr>
+<td><code>void SetCenter(Vector2f)</code> / <code>GetCenter()</code></td>
+<td>The world point in the middle of the view</td>
+</tr>
+<tr>
+<td><code>void SetSize(Vector2f)</code> / <code>GetSize()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>void SetRotation(float)</code> / <code>GetRotation()</code></td>
+<td>Radians</td>
+</tr>
+<tr>
+<td><code>void SetZoom(float)</code> / <code>GetZoom()</code></td>
+<td><code>1</code> = normal, <code>2</code> = twice as big</td>
+</tr>
+</tbody></table></div>
+<p>Zoom is clamped between <code>Camera2D::MinZoom</code> (<code>0.01</code>) and <code>Camera2D::MaxZoom</code> (<code>100</code>). The visible area is <code>size / zoom</code>.</p>
+<h2 id="camera3d">Camera3D<a class="anchor" href="#camera3d" aria-label="Link to this section">#</a></h2>
+<p>A perspective camera: a position, a yaw/pitch rotation and a field of view. There is no roll, the up direction is always world +Y.</p>
+<pre><code class="language-cpp">gl::Camera3D camera(gl::Vector3f(0.f, 1.6f, 4.f), gl::Vector2f(-1.5708f, 0.f));
+camera.SetAspect(1280.f / 720.f);
+camera.SetFov(70.f);
+</code></pre>
+<h3 id="rotation">Rotation<a class="anchor" href="#rotation" aria-label="Link to this section">#</a></h3>
+<p><code>rotation</code> is a <code>Vector2f</code>: <code>x</code> = <strong>yaw</strong>, <code>y</code> = <strong>pitch</strong>, in <strong>radians</strong>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rotation</th>
+<th>Direction</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>yaw <code>0</code></td>
+<td>toward <strong>+X</strong></td>
+</tr>
+<tr>
+<td>yaw <code>pi / 2</code></td>
+<td>toward <strong>+Z</strong></td>
+</tr>
+<tr>
+<td>yaw <code>-pi / 2</code></td>
+<td>toward <strong>-Z</strong></td>
+</tr>
+<tr>
+<td>pitch <code>&gt; 0</code></td>
+<td>look up</td>
+</tr>
+<tr>
+<td>pitch <code>&lt; 0</code></td>
+<td>look down</td>
+</tr>
+</tbody></table></div>
+<p>Pitch is clamped to ±89°. Yaw wraps around.</p>
+<h3 id="defaults">Defaults<a class="anchor" href="#defaults" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Field of view</td>
+<td>60°</td>
+</tr>
+<tr>
+<td>Aspect ratio</td>
+<td><code>1.0</code></td>
+</tr>
+<tr>
+<td>Near / far plane</td>
+<td><code>0.1</code> / <code>1000</code></td>
+</tr>
+</tbody></table></div>
+<div class="callout warning"><p class="callout-title">Warning</p>
+<p>The default aspect ratio is <code>1</code>. Call <code>SetAspect(width / height)</code> after creating the camera and again on every <code>Resized</code> event, or the picture is stretched.</p>
+</div>
+<h3 id="members-2">Members<a class="anchor" href="#members-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Camera3D()</code></td>
+<td>Position <code>(0,0,0)</code>, rotation <code>(0,0)</code></td>
+</tr>
+<tr>
+<td><code>Camera3D(Vector3f position, Vector2f rotation)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>void Move(Vector3f delta)</code></td>
+<td>Move in <strong>world</strong> space</td>
+</tr>
+<tr>
+<td><code>void Rotate(Vector2f delta)</code></td>
+<td>Add to yaw (<code>x</code>) and pitch (<code>y</code>), radians</td>
+</tr>
+<tr>
+<td><code>void SetPosition(Vector3f)</code> / <code>GetPosition()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>void SetRotation(Vector2f)</code> / <code>GetRotation()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>void LookAt(Vector3f target)</code></td>
+<td>Turn to face a point. Does nothing if the target is at the camera's position.</td>
+</tr>
+<tr>
+<td><code>void SetFov(float degrees)</code></td>
+<td>Vertical field of view in degrees</td>
+</tr>
+<tr>
+<td><code>void SetAspect(float aspect)</code></td>
+<td>width / height</td>
+</tr>
+<tr>
+<td><code>void SetClipping(float near, float far)</code></td>
+<td>Near and far plane distances</td>
+</tr>
+<tr>
+<td><code>Vector3f GetForward() const</code></td>
+<td>Unit vector the camera looks along (including pitch)</td>
+</tr>
+<tr>
+<td><code>Vector3f GetFront() const</code></td>
+<td>Forward flattened onto the ground (y = 0), normalized</td>
+</tr>
+<tr>
+<td><code>Vector3f GetRight() const</code></td>
+<td>Unit vector to the camera's right</td>
+</tr>
+<tr>
+<td><code>Vector3f GetUp() const</code></td>
+<td>Unit vector above the camera (tilts with pitch)</td>
+</tr>
+</tbody></table></div>
+<h3 id="mouse-look">Mouse look<a class="anchor" href="#mouse-look" aria-label="Link to this section">#</a></h3>
+<p>The cursor is visible by default, in <code>Mode3D</code> too. <code>window.SetMouseVisible(false)</code> hides it without locking it. <code>window.SetMouseCaptured(true)</code> hides it and locks it to the window so <code>MouseMoved::Delta</code> keeps reporting movement with no edges. The <a href="../bp-3d/">3D boilerplate</a> does this and rotates the camera by <code>MouseMoved::Delta</code>:</p>
+<pre><code class="language-cpp">camera.Rotate(gl::Vector2f(
+    static_cast&lt;float&gt;(moved-&gt;Delta.x) * sensitivity,
+    static_cast&lt;float&gt;(-moved-&gt;Delta.y) * sensitivity
+));
+</code></pre>
+<h3 id="model-matrices">Model matrices<a class="anchor" href="#model-matrices" aria-label="Link to this section">#</a></h3>
+<p>The camera provides view and projection only. Per-object transforms are built with GLM and sent as a uniform:</p>
+<pre><code class="language-cpp">glm::mat4 model = glm::translate(glm::mat4(1.f), glm::vec3(2.f, 0.f, -3.f));
+shader.SetUniform&lt;glm::mat4&gt;("u_Model", model);
+</code></pre>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../vertex-array/"><small>Previous</small>VertexArray</a><a class="next" href="../textures/"><small>Next</small>Textures</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#camera2d" data-id="camera2d">Camera2D</a><a class="sub" href="#members" data-id="members">Members</a><a href="#camera3d" data-id="camera3d">Camera3D</a><a class="sub" href="#rotation" data-id="rotation">Rotation</a><a class="sub" href="#defaults" data-id="defaults">Defaults</a><a class="sub" href="#members-2" data-id="members-2">Members</a><a class="sub" href="#mouse-look" data-id="mouse-look">Mouse look</a><a class="sub" href="#model-matrices" data-id="model-matrices">Model matrices</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

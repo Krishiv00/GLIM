@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your first window - GLIM Docs</title>
+  <meta name="description" content="This page walks through the structure every GLIM program shares. If you'd rather start from complete code, jump to the empty window boilerplate.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/first-window/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window" class="current" aria-current="page">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="your-first-window">Your first window</h1>
+<p>This page walks through the structure every GLIM program shares. If you'd rather start from complete code, jump to the <a href="../bp-window/">empty window boilerplate</a>.</p>
+<h2 id="1-create-the-window">1. Create the window<a class="anchor" href="#1-create-the-window" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">#include "GLIM/Graphics.hpp"
+
+int main() {
+    gl::Window window(1280, 720, "My App", gl::Mode::Mode3D);
+}
+</code></pre>
+<p>The constructor takes the size in pixels, a title, and a <a href="../window/#modes"><code>Mode</code></a>. Creating the window also creates the OpenGL 4.6 core context, loads OpenGL functions with GLEW and centres the window on the primary monitor.</p>
+<p>The mode only changes a few OpenGL defaults:</p>
+<ul>
+<li><code>gl::Mode::Mode2D</code>: depth test and face culling off. Draw order decides what is on top.</li>
+<li><code>gl::Mode::Mode3D</code>: depth test and back-face culling on.</li>
+</ul>
+<p>Alpha blending is on in both modes.</p>
+<div class="callout warning"><p class="callout-title">Warning</p>
+<p>Create the window <strong>before</strong> any other GLIM object that owns GPU resources (<code>Shader</code>, <code>VertexArray</code>, <code>Texture</code>, ...) and let it be destroyed <strong>last</strong>. Declaring it first in <code>main</code> does exactly that.</p>
+</div>
+<h2 id="2-the-loop">2. The loop<a class="anchor" href="#2-the-loop" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">while (window.IsOpen()) {
+    // 1. events
+    // 2. update
+    // 3. draw
+}
+</code></pre>
+<p><code>IsOpen()</code> becomes <code>false</code> when the user clicks the close button or you call <code>window.Close()</code>. There is no separate "closed" event.</p>
+<h2 id="3-events">3. Events<a class="anchor" href="#3-events" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">while (const std::optional&lt;gl::Event&gt; event = window.PollEvents()) {
+    if (const auto* key = event-&gt;getIf&lt;gl::Event::KeyPressed&gt;()) {
+        if (key-&gt;Scancode == gl::Keyboard::Scancode::Escape) window.Close();
+    }
+
+    if (const auto* resized = event-&gt;getIf&lt;gl::Event::Resized&gt;()) {
+        // resized-&gt;Size is the new framebuffer size
+    }
+}
+</code></pre>
+<p><code>PollEvents()</code> returns one event at a time until the queue is empty. The inner <code>while</code> drains the queue every frame. <code>getIf&lt;T&gt;()</code> returns a pointer to the event data if the event is of type <code>T</code>, otherwise <code>nullptr</code>. See <a href="../events/">Events</a> for every event type.</p>
+<div class="callout note"><p class="callout-title">Note</p>
+<p><code>gl::Keyboard::IsKeyPressed()</code> and <code>gl::Mouse::IsButtonPressed()</code> are updated while events are polled. Always drain <code>PollEvents()</code> once per frame, even if you don't care about events, or polled input goes stale.</p>
+</div>
+<h2 id="4-update">4. Update<a class="anchor" href="#4-update" aria-label="Link to this section">#</a></h2>
+<p>Anything that changes with time uses a delta time so it runs the same at any framerate:</p>
+<pre><code class="language-cpp">gl::Clock clock;                 // before the loop
+
+while (window.IsOpen()) {
+    const float dt = clock.Restart();   // seconds since the last frame
+    position += velocity * dt;
+}
+</code></pre>
+<h2 id="5-draw">5. Draw<a class="anchor" href="#5-draw" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">window.Clear(gl::Color(0.1f, 0.1f, 0.15f));  // colour + depth buffers
+// bind a shader, set uniforms, draw vertex arrays...
+window.Display();                            // swap buffers
+</code></pre>
+<p><code>Clear()</code> with no arguments clears to black. <code>Display()</code> presents the frame and, if you set a limit with <code>SetFramerateLimit()</code>, waits to hit the target frame time.</p>
+<h2 id="6-add-something-to-draw">6. Add something to draw<a class="anchor" href="#6-add-something-to-draw" aria-label="Link to this section">#</a></h2>
+<p>Continue with the <a href="../bp-2d/">2D triangle boilerplate</a> (shader, <code>VertexArray</code>, <code>Camera2D</code>) or the <a href="../bp-3d/">3D scene boilerplate</a> (free-fly camera with a spinning cube). Each one explains the new parts below the code.</p>
+<h2 id="frame-order-cheat-sheet">Frame order cheat sheet<a class="anchor" href="#frame-order-cheat-sheet" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-plaintext">dt = clock.Restart()
+PollEvents loop        -&gt; react to events
+poll input             -&gt; Keyboard / Mouse state, move things by dt
+Clear
+Use shader, set uniforms, Draw vertex arrays
+Display
+</code></pre>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../installation/"><small>Previous</small>Installation and linking</a><a class="next" href="../concepts/"><small>Next</small>Core concepts</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#1-create-the-window" data-id="1-create-the-window">1. Create the window</a><a href="#2-the-loop" data-id="2-the-loop">2. The loop</a><a href="#3-events" data-id="3-events">3. Events</a><a href="#4-update" data-id="4-update">4. Update</a><a href="#5-draw" data-id="5-draw">5. Draw</a><a href="#6-add-something-to-draw" data-id="6-add-something-to-draw">6. Add something to draw</a><a href="#frame-order-cheat-sheet" data-id="frame-order-cheat-sheet">Frame order cheat sheet</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

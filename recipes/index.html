@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recipes - GLIM Docs</title>
+  <meta name="description" content="Longer examples that combine several GLIM classes.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/recipes/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes" class="current" aria-current="page">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="recipes">Recipes</h1>
+<p>Longer examples that combine several GLIM classes.</p>
+<h2 id="hot-reloading-a-shader">Hot-reloading a shader<a class="anchor" href="#hot-reloading-a-shader" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">if (key-&gt;Scancode == gl::Keyboard::Scancode::F5) {
+    if (shader.LoadFromFile("shaders/scene.vert", "shaders/scene.frag")) {
+        std::puts("shader reloaded");
+    }
+}
+</code></pre>
+<p>A failed reload prints the compiler log and keeps the previous program.</p>
+<h2 id="post-processing-with-a-depth-tested-scene">Post-processing with a depth-tested scene<a class="anchor" href="#post-processing-with-a-depth-tested-scene" aria-label="Link to this section">#</a></h2>
+<p>Render the 3D scene into a <code>RenderTarget</code> created with a depth buffer, then draw a full-screen triangle that samples it.</p>
+<pre><code class="language-cpp">gl::RenderTarget target;
+(void)target.Create(1280, 720, gl::RenderTarget::Format::RGBA8, false, true);
+
+gl::VertexArray fullscreen(gl::PrimitiveType::Triangles);
+
+gl::Shader post(
+    R"(
+        #version 460 core
+
+        out vec2 v_UV;
+
+        void main() {
+            vec2 p = vec2((gl_VertexID &lt;&lt; 1) &amp; 2, gl_VertexID &amp; 2);
+
+            v_UV = p;
+            gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+        }
+    )",
+
+    R"(
+        #version 460 core
+
+        in vec2 v_UV;
+
+        uniform sampler2D u_Scene;
+
+        out vec4 FragColor;
+
+        void main() {
+            vec3 c = texture(u_Scene, v_UV).rgb;
+
+            FragColor = vec4(vec3(dot(c, vec3(0.299, 0.587, 0.114))), 1.0);
+        }
+    )"
+);
+
+// each frame
+target.Bind();
+target.Clear(glm::vec4(0.f, 0.f, 0.f, 1.f));
+// ... draw the scene ...
+gl::RenderTarget::Unbind();
+
+window.Clear();
+target.BindTexture(0);
+post.SetUniform&lt;int&gt;("u_Scene", 0);
+fullscreen.DrawEmpty(3);
+window.Display();
+</code></pre>
+<h2 id="loading-dropped-files">Loading dropped files<a class="anchor" href="#loading-dropped-files" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">if (const auto* drop = event-&gt;getIf&lt;gl::Event::Dropped&gt;()) {
+    for (const std::filesystem::path&amp; file : drop-&gt;Files) {
+        if (!texture.LoadFromFile(file)) {
+            // not an image
+        }
+    }
+}
+</code></pre>
+<h2 id="gpu-particles">GPU particles<a class="anchor" href="#gpu-particles" aria-label="Link to this section">#</a></h2>
+<p>100,000 particles moved by a compute shader and drawn as points from the same buffer.</p>
+<pre><code class="language-cpp">#include &lt;random&gt;
+#include &lt;vector&gt;
+
+#include "GLIM/Graphics.hpp"
+
+struct Particle {
+    gl::Vector2f position;
+    gl::Vector2f velocity;
+}; // 16 bytes, matches the GLSL struct below
+
+int main() {
+    gl::Window window(1280, 720, "Particles", gl::Mode::Mode2D);
+
+    std::vector&lt;Particle&gt; particles(100000);
+
+    std::mt19937 rng(1);
+    std::uniform_real_distribution&lt;float&gt; px(0.f, 1280.f), py(0.f, 720.f), speed(-80.f, 80.f);
+
+    for (Particle&amp; p : particles) {
+        p.position = gl::Vector2f(px(rng), py(rng));
+        p.velocity = gl::Vector2f(speed(rng), speed(rng));
+    }
+
+    gl::SSBO buffer(0);
+    buffer.Upload(particles);
+
+    // describes how a vertex in that buffer looks: vec2 position, vec2 velocity
+    gl::VertexArray layout(gl::PrimitiveType::Points);
+    layout.PushLayout&lt;float&gt;(2);
+    layout.PushLayout&lt;float&gt;(2);
+
+    gl::ComputeShader compute(R"(
+        #version 460 core
+        layout(local_size_x = 64) in;
+
+        struct Particle { vec2 position; vec2 velocity; };
+        layout(std430, binding = 0) buffer Particles { Particle particles[]; };
+
+        uniform float u_DeltaTime;
+        uniform uint  u_Count;
+        uniform vec2  u_Bounds;
+
+        void main() {
+            uint i = gl_GlobalInvocationID.x;
+            if (i &gt;= u_Count) return;
+
+            Particle p = particles[i];
+            p.position += p.velocity * u_DeltaTime;
+
+            if (p.position.x &lt; 0.0 || p.position.x &gt; u_Bounds.x) p.velocity.x = -p.velocity.x;
+            if (p.position.y &lt; 0.0 || p.position.y &gt; u_Bounds.y) p.velocity.y = -p.velocity.y;
+            p.position = clamp(p.position, vec2(0.0), u_Bounds);
+
+            particles[i] = p;
+        }
+    )");
+
+    gl::Shader shader(
+        R"(
+            #version 460 core
+
+            layout(location = 0) in vec2 a_Position;
+            layout(location = 1) in vec2 a_Velocity;
+
+            uniform mat4 u_Camera;
+
+            out float v_Speed;
+
+            void main() {
+                v_Speed = clamp(length(a_Velocity) / 100.0, 0.0, 1.0);
+                gl_PointSize = 2.0;
+                gl_Position = u_Camera * vec4(a_Position, 0.0, 1.0);
+            }
+        )",
+
+        R"(
+            #version 460 core
+
+            in float v_Speed;
+
+            out vec4 FragColor;
+
+            void main() {
+                FragColor = vec4(mix(vec3(0.3, 0.5, 1.0), vec3(1.0, 0.6, 0.3), v_Speed), 1.0);
+            }
+        )"
+    );
+
+    gl::Camera2D camera(gl::Vector2f(0.f, 0.f), gl::Vector2f(window.GetSize()));
+
+    const unsigned int count = static_cast&lt;unsigned int&gt;(particles.size());
+
+    gl::Clock clock;
+
+    while (window.IsOpen()) {
+        const float dt = clock.Restart();
+
+        while (const std::optional&lt;gl::Event&gt; event = window.PollEvents()) {}
+
+        // simulate on the GPU
+        compute.SetUniform&lt;float&gt;("u_DeltaTime", dt);
+        compute.SetUniform&lt;unsigned int&gt;("u_Count", count);
+        compute.SetUniform&lt;gl::Vector2f&gt;("u_Bounds", gl::Vector2f(window.GetSize()));
+        compute.DispatchThreads(count);
+
+        gl::Barrier(gl::BarrierType::Storage | gl::BarrierType::VertexAttributes);
+
+        // draw straight from the buffer
+        window.Clear(gl::Color(0.03f, 0.04f, 0.08f));
+
+        shader.SetUniform("u_Camera", camera);
+        layout.Draw(buffer);
+
+        window.Display();
+    }
+}
+</code></pre>
+<p>The <code>SSBO</code> is bound at point <code>0</code>, which the compute shader reads and writes. The <code>VertexArray</code> is only a layout description: <code>layout.Draw(buffer)</code> reads vertices from the SSBO instead of its own CPU data. The barrier makes the compute writes visible to vertex fetching.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../raw-opengl/"><small>Previous</small>Using raw OpenGL</a><a class="next" href="../from-sfml/"><small>Next</small>Coming from SFML</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#hot-reloading-a-shader" data-id="hot-reloading-a-shader">Hot-reloading a shader</a><a href="#post-processing-with-a-depth-tested-scene" data-id="post-processing-with-a-depth-tested-scene">Post-processing with a depth-tested scene</a><a href="#loading-dropped-files" data-id="loading-dropped-files">Loading dropped files</a><a href="#gpu-particles" data-id="gpu-particles">GPU particles</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

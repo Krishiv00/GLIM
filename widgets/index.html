@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Widgets and clipboard - GLIM Docs</title>
+  <meta name="description" content="GLIM is growing a set of quick, ready-to-use widgets so you can build tools without bringing in a GUI library. At the moment there is one: Textbox. Widgets are logic only: they hold state and react to events, and leave drawing to you.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/widgets/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets" class="current" aria-current="page">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="widgets-and-clipboard">Widgets and clipboard</h1>
+<p>GLIM is growing a set of quick, ready-to-use widgets so you can build tools without bringing in a GUI library. At the moment there is one: <code>Textbox</code>. Widgets are <strong>logic only</strong>: they hold state and react to events, and leave drawing to you.</p>
+<pre><code class="language-cpp">#include "GLIM/Widgets/Textbox.hpp"     // widgets have no umbrella header yet
+</code></pre>
+<h2 id="textbox">Textbox<a class="anchor" href="#textbox" aria-label="Link to this section">#</a></h2>
+<p>A single-line text editing state machine with a cursor, selection and the keyboard shortcuts people expect. Feed it events, read the string.</p>
+<pre><code class="language-cpp">gl::Widgets::Textbox textbox;
+
+while (const std::optional&lt;gl::Event&gt; event = window.PollEvents()) {
+    textbox.HandleEvent(*event);
+}
+
+const std::string&amp; text = textbox.GetString();
+</code></pre>
+<p><code>HandleEvent</code> reacts to <code>KeyPressed</code> and <code>TextEntered</code> events and ignores the rest, so you can pass every event to it. Only route events to the box that has focus.</p>
+<h3 id="what-it-handles">What it handles<a class="anchor" href="#what-it-handles" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Typing</td>
+<td>Inserts characters at the cursor (ASCII printable characters)</td>
+</tr>
+<tr>
+<td><kbd>Backspace</kbd> / <kbd>Delete</kbd></td>
+<td>Delete left / right. With <kbd>Ctrl</kbd>: delete a whole word. Delete the selection if there is one.</td>
+</tr>
+<tr>
+<td><kbd>Left</kbd> / <kbd>Right</kbd></td>
+<td>Move the cursor. <kbd>Ctrl</kbd> jumps by word, <kbd>Shift</kbd> extends the selection.</td>
+</tr>
+<tr>
+<td><kbd>Home</kbd> / <kbd>End</kbd></td>
+<td>Start / end of the text (with <kbd>Shift</kbd>, selecting)</td>
+</tr>
+<tr>
+<td><kbd>Ctrl</kbd>+<kbd>A</kbd></td>
+<td>Select all</td>
+</tr>
+<tr>
+<td>Typing over a selection</td>
+<td>Replaces it</td>
+</tr>
+<tr>
+<td>Typing <code>(</code>, <code>[</code>, <code>{</code>, <code>"</code> or <code>'</code></td>
+<td>Inserts the matching closing character and typing it again steps over it. With a selection, <strong>wraps</strong> the selection instead.</td>
+</tr>
+</tbody></table></div>
+<p>The bracket and quote behaviour is code-editor style, which is handy for command or script inputs.</p>
+<h3 id="clipboard-shortcuts-are-wired-by-you">Clipboard shortcuts are wired by you<a class="anchor" href="#clipboard-shortcuts-are-wired-by-you" aria-label="Link to this section">#</a></h3>
+<p><code>Copy()</code>, <code>Cut()</code> and <code>Paste()</code> exist but are not tied to <kbd>Ctrl</kbd>+<kbd>C/X/V</kbd> automatically:</p>
+<pre><code class="language-cpp">if (const auto* key = event-&gt;getIf&lt;gl::Event::KeyPressed&gt;()) {
+    if (key-&gt;ModControl) {
+        if (key-&gt;Scancode == gl::Keyboard::Scancode::C) textbox.Copy();
+        if (key-&gt;Scancode == gl::Keyboard::Scancode::X) textbox.Cut();
+        if (key-&gt;Scancode == gl::Keyboard::Scancode::V) textbox.Paste(gl::Clipboard::GetString());
+    }
+
+    if (key-&gt;Scancode == gl::Keyboard::Scancode::Enter) submit(textbox.GetString());
+}
+textbox.HandleEvent(*event);
+</code></pre>
+<p><kbd>Enter</kbd> is not handled by the box (it is a single-line field), so check for it yourself.</p>
+<h3 id="members">Members<a class="anchor" href="#members" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>void HandleEvent(const gl::Event&amp;)</code></td>
+<td>Process a <code>KeyPressed</code> or <code>TextEntered</code> event</td>
+</tr>
+<tr>
+<td><code>const std::string&amp; GetString() const</code></td>
+<td>The full text</td>
+</tr>
+<tr>
+<td><code>std::string GetSelected() const</code></td>
+<td>The selected text (empty if none)</td>
+</tr>
+<tr>
+<td><code>std::pair&lt;std::size_t, std::size_t&gt; GetSelection() const</code></td>
+<td>The selection range as a pair of positions in the text</td>
+</tr>
+<tr>
+<td><code>std::size_t GetCursorPosition() const noexcept</code></td>
+<td>The cursor position in the text</td>
+</tr>
+<tr>
+<td><code>void Copy() const</code></td>
+<td>Copy the selection to the system clipboard</td>
+</tr>
+<tr>
+<td><code>void Cut()</code></td>
+<td>Copy the selection and delete it</td>
+</tr>
+<tr>
+<td><code>void Paste(const std::string&amp;)</code></td>
+<td>Insert text at the cursor (replacing a selection)</td>
+</tr>
+<tr>
+<td><code>void Clear()</code></td>
+<td>Remove all text</td>
+</tr>
+</tbody></table></div>
+<h3 id="current-limits">Current limits<a class="anchor" href="#current-limits" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Input is ASCII. Non-ASCII characters are not inserted correctly.</li>
+<li>The box holds state only. Drawing the text, caret and selection is up to you, using <code>GetString()</code>, <code>GetCursorPosition()</code> and <code>GetSelection()</code>.</li>
+</ul>
+<h2 id="clipboard">Clipboard<a class="anchor" href="#clipboard" aria-label="Link to this section">#</a></h2>
+<p>System clipboard access as plain functions:</p>
+<pre><code class="language-cpp">gl::Clipboard::CopyString("hello");
+std::string pasted = gl::Clipboard::GetString();
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bool CopyString(const std::string&amp;)</code></td>
+<td>Put text on the clipboard. Returns <code>false</code> on failure.</td>
+</tr>
+<tr>
+<td><code>std::string GetString()</code></td>
+<td>Current clipboard text, empty if none or unavailable</td>
+</tr>
+</tbody></table></div>
+<p>Platform notes: Windows uses the native clipboard API (Unicode text). macOS uses <code>pbcopy</code> / <code>pbpaste</code>. Linux uses <code>xclip</code> or <code>xsel</code>, so one of them must be installed.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../audio/"><small>Previous</small>Audio</a><a class="next" href="../raw-opengl/"><small>Next</small>Using raw OpenGL</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#textbox" data-id="textbox">Textbox</a><a class="sub" href="#what-it-handles" data-id="what-it-handles">What it handles</a><a class="sub" href="#clipboard-shortcuts-are-wired-by-you" data-id="clipboard-shortcuts-are-wired-by-you">Clipboard shortcuts are wired by you</a><a class="sub" href="#members" data-id="members">Members</a><a class="sub" href="#current-limits" data-id="current-limits">Current limits</a><a href="#clipboard" data-id="clipboard">Clipboard</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

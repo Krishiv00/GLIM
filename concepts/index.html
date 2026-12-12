@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Core concepts - GLIM Docs</title>
+  <meta name="description" content="The conventions that apply to every class in GLIM: naming and units, coordinate systems, ownership and lifetime, error handling and the frame lifecycle.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/concepts/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts" class="current" aria-current="page">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="core-concepts">Core concepts</h1>
+<p>The conventions that apply to every class in GLIM: naming and units, coordinate systems, ownership and lifetime, error handling and the frame lifecycle.</p>
+<h2 id="naming-and-units">Naming and units<a class="anchor" href="#naming-and-units" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Convention</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Namespace</td>
+<td><code>gl</code> for everything. The widgets live in <code>gl::Widgets</code>.</td>
+</tr>
+<tr>
+<td>Methods</td>
+<td><code>PascalCase</code> (<code>SetVsync</code>, <code>PollEvents</code>, <code>IsOpen</code>)</td>
+</tr>
+<tr>
+<td>Angles</td>
+<td><strong>Radians</strong> everywhere, except <code>Camera3D::SetFov</code>, which takes <strong>degrees</strong>.</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>Seconds as <code>float</code> (<code>Clock</code>, <code>Profiler</code>).</td>
+</tr>
+<tr>
+<td>Colors</td>
+<td><code>float</code> channels from <code>0.0</code> to <code>1.0</code> (<code>gl::Color</code>).</td>
+</tr>
+<tr>
+<td>Window sizes</td>
+<td>Pixels, as <code>Vector2u</code>.</td>
+</tr>
+</tbody></table></div>
+<h2 id="coordinate-systems">Coordinate systems<a class="anchor" href="#coordinate-systems" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Space</th>
+<th>Convention</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2D (<code>Camera2D</code>)</td>
+<td>The origin is the <strong>top-left</strong> of the view and <strong>y grows downwards</strong>, like SFML.</td>
+</tr>
+<tr>
+<td>3D (<code>Camera3D</code>)</td>
+<td>Right-handed, <strong>+Y is up</strong>. Yaw <code>0</code> looks along <strong>+X</strong>, yaw <code>-pi/2</code> looks along <strong>-Z</strong>. Counter-clockwise triangles are front faces.</td>
+</tr>
+<tr>
+<td>Texture coordinates</td>
+<td><code>(0, 0)</code> is the <strong>bottom-left</strong> of an image. <code>Texture::LoadFromFile</code> flips images on load so this holds.</td>
+</tr>
+</tbody></table></div>
+<h2 id="ownership-and-lifetime">Ownership and lifetime<a class="anchor" href="#ownership-and-lifetime" aria-label="Link to this section">#</a></h2>
+<p>GLIM objects own their GPU resources and release them in the destructor. Nothing has to be deleted by hand.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Copy</th>
+<th>Move</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Window</code></td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>VertexArray</code></td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Shader</code>, <code>ComputeShader</code></td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Texture</code>, <code>GpuTexture</code>, <code>CubemapTexture</code></td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>RenderTarget</code>, <code>SSBO</code></td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Sound</code></td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Music</code>, <code>AudioDevice</code></td>
+<td>no</td>
+<td>no</td>
+</tr>
+</tbody></table></div>
+<p><code>Music</code> owns a streaming thread and <code>AudioDevice</code> is a singleton that sources register themselves with, so both stay in place. Construct them where they will live (a local in <code>main</code>, a member of a class, or behind a <code>std::unique_ptr</code>).</p>
+<p><strong>Order matters.</strong> The OpenGL context belongs to the <code>Window</code>. Destroying the window destroys the context, after which any remaining <code>Shader</code>, <code>VertexArray</code> or <code>Texture</code> would call OpenGL with no context. Create the <code>Window</code> first and let it be destroyed last. In <code>main</code>, declare it first.</p>
+<p><code>AudioDevice</code> follows the same rule for <code>Sound</code> and <code>Music</code>.</p>
+<h2 id="error-handling">Error handling<a class="anchor" href="#error-handling" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Window cannot be created</td>
+<td><code>std::runtime_error</code></td>
+</tr>
+<tr>
+<td>A shader file cannot be opened</td>
+<td><code>std::runtime_error</code></td>
+</tr>
+<tr>
+<td>Shader fails to compile or link</td>
+<td>The log is printed to <code>std::cerr</code> and <code>LoadFromSource</code> / <code>LoadFromFile</code> returns <code>false</code>. A shader that was already loaded stays as it was.</td>
+</tr>
+<tr>
+<td><code>Texture</code> / <code>CubemapTexture::LoadFromFile</code> fails</td>
+<td>Returns <code>false</code></td>
+</tr>
+<tr>
+<td><code>RenderTarget::Create</code> fails</td>
+<td>Returns <code>false</code></td>
+</tr>
+<tr>
+<td><code>Sound</code> / <code>Music</code> file missing or unsupported</td>
+<td><code>std::runtime_error</code></td>
+</tr>
+<tr>
+<td>No <code>AudioDevice</code> exists, or a second one is created</td>
+<td><code>std::runtime_error</code></td>
+</tr>
+<tr>
+<td>Misuse: normalizing a zero vector, using an unloaded texture or shader, appending vertices before a layout exists</td>
+<td><code>assert</code> (debug builds only)</td>
+</tr>
+</tbody></table></div>
+<h2 id="the-frame-lifecycle">The frame lifecycle<a class="anchor" href="#the-frame-lifecycle" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-plaintext">while (window.IsOpen()) {
+    PollEvents loop          // delivers events, updates Keyboard / Mouse state
+    update
+    window.Clear(...)
+    shader.Use(); set uniforms; draw
+    window.Display()         // swap buffers, apply framerate limit
+}
+</code></pre>
+<h2 id="state-glim-sets-up">State GLIM sets up<a class="anchor" href="#state-glim-sets-up" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Context</td>
+<td>OpenGL 4.6, core profile</td>
+</tr>
+<tr>
+<td>Vsync</td>
+<td>off (<code>SetVsync</code> turns it on)</td>
+</tr>
+<tr>
+<td>Resizable window</td>
+<td>yes, unless you pass <code>gl::Style::Close</code></td>
+</tr>
+<tr>
+<td>Blending</td>
+<td>on, <code>GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA</code></td>
+</tr>
+<tr>
+<td><code>GL_PROGRAM_POINT_SIZE</code></td>
+<td>on (set <code>gl_PointSize</code> in your vertex shader)</td>
+</tr>
+<tr>
+<td>Viewport</td>
+<td>set to the framebuffer size on every resize</td>
+</tr>
+<tr>
+<td><code>Mode3D</code></td>
+<td>depth test on, back-face culling on, front face counter-clockwise</td>
+</tr>
+<tr>
+<td><code>Mode2D</code></td>
+<td>depth test off, face culling off</td>
+</tr>
+<tr>
+<td><code>Texture</code> defaults</td>
+<td>repeat on, smoothing off (nearest), mipmaps generated</td>
+</tr>
+</tbody></table></div>
+<h2 id="shaders-and-the-current-program">Shaders and the current program<a class="anchor" href="#shaders-and-the-current-program" aria-label="Link to this section">#</a></h2>
+<p><code>Shader::Use()</code> binds the program and skips the OpenGL call when that shader is already bound. <code>SetUniform</code> calls <code>Use()</code> itself, so setting a uniform always reaches the right program. See <a href="../shader/">Shaders</a>.</p>
+<h2 id="raw-handles">Raw handles<a class="anchor" href="#raw-handles" aria-label="Link to this section">#</a></h2>
+<p>Every GPU object has <code>GetId()</code> and <code>Window</code> converts to <code>GLFWwindow*</code>. GLIM wraps the common cases and leaves everything else to OpenGL itself. See <a href="../raw-opengl/">Using raw OpenGL</a>.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../first-window/"><small>Previous</small>Your first window</a><a class="next" href="../bp-window/"><small>Next</small>Empty window</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#naming-and-units" data-id="naming-and-units">Naming and units</a><a href="#coordinate-systems" data-id="coordinate-systems">Coordinate systems</a><a href="#ownership-and-lifetime" data-id="ownership-and-lifetime">Ownership and lifetime</a><a href="#error-handling" data-id="error-handling">Error handling</a><a href="#the-frame-lifecycle" data-id="the-frame-lifecycle">The frame lifecycle</a><a href="#state-glim-sets-up" data-id="state-glim-sets-up">State GLIM sets up</a><a href="#shaders-and-the-current-program" data-id="shaders-and-the-current-program">Shaders and the current program</a><a href="#raw-handles" data-id="raw-handles">Raw handles</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

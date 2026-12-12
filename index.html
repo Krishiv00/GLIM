@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-root="">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Introduction - GLIM Docs</title>
+  <meta name="description" content="GLIM is a C++20 framework that wraps the boring parts of OpenGL (windows, shaders, buffers, textures, cameras, input) in small objects with an SFML-style API. It does not hide OpenGL. Every object exposes its raw handle, so you can mix GLIM and plain gl* calls in the same program whenever you...">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/">
+  <link rel="stylesheet" href="assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="./">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="./" data-slug="introduction" class="current" aria-current="page">Introduction</a><a href="installation/" data-slug="installation">Installation and linking</a><a href="first-window/" data-slug="first-window">Your first window</a><a href="concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="bp-window/" data-slug="bp-window">Empty window</a><a href="bp-2d/" data-slug="bp-2d">2D triangle</a><a href="bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="window/" data-slug="window">Window</a><a href="events/" data-slug="events">Events</a><a href="input/" data-slug="input">Keyboard and mouse</a><a href="math/" data-slug="math">Vectors and colors</a><a href="time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="shader/" data-slug="shader">Shaders</a><a href="vertex-array/" data-slug="vertex-array">VertexArray</a><a href="cameras/" data-slug="cameras">Cameras</a><a href="textures/" data-slug="textures">Textures</a><a href="render-target/" data-slug="render-target">RenderTarget</a><a href="ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="shapes/" data-slug="shapes">Shapes and collision</a><a href="audio/" data-slug="audio">Audio</a><a href="widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="recipes/" data-slug="recipes">Recipes</a><a href="from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+<div class="llm-index" aria-hidden="true">
+<h2>Documentation index</h2>
+<p>Every page of the GLIM documentation and what it covers. Fetch only the page that matches the problem.</p>
+<h3>Guide</h3>
+<ul>
+<li><a href="https://krishiv00.github.io/GLIM/">Introduction</a>: GLIM is a C++20 framework that wraps the boring parts of OpenGL (windows, shaders, buffers, textures, cameras, input) in small objects with an SFML-style API. It does not hide OpenGL. Every object exposes its raw handle, so you can mix GLIM and plain gl* calls in the same program whenever you need something GLIM doesn't provide. Sections: How these docs are organised; What GLIM gives you; What GLIM leaves to you; Conventions used in these docs.</li>
+<li><a href="https://krishiv00.github.io/GLIM/installation/">Installation and linking</a>: GLIM builds with one command. There is nothing to download or install by hand: GLFW, GLEW, GLM, OpenAL, stb_image and minimp3 are fetched, built and packed into GLIM's own libraries, and their headers sit next to GLIM's. make calls scripts/deps.cmake for the dependencies and then compiles GLIM itself. Sections: Requirements; Step 1: build GLIM; Step 2: compile and link your program; Step 3: working directory; Check it works; Debug and release builds; What the build does not do.</li>
+<li><a href="https://krishiv00.github.io/GLIM/first-window/">Your first window</a>: This page walks through the structure every GLIM program shares. If you'd rather start from complete code, jump to the empty window boilerplate. Sections: 1. Create the window; 2. The loop; 3. Events; 4. Update; 5. Draw; 6. Add something to draw; Frame order cheat sheet.</li>
+<li><a href="https://krishiv00.github.io/GLIM/concepts/">Core concepts</a>: The conventions that apply to every class in GLIM: naming and units, coordinate systems, ownership and lifetime, error handling and the frame lifecycle. Sections: Naming and units; Coordinate systems; Ownership and lifetime; Error handling; The frame lifecycle; State GLIM sets up; Shaders and the current program; Raw handles.</li>
+</ul>
+<h3>Copy-paste boilerplate</h3>
+<ul>
+<li><a href="https://krishiv00.github.io/GLIM/bp-window/">Empty window</a>: The smallest useful GLIM program. It opens a window, closes on Esc, and shows the FPS in the title bar. Use it as the starting point for anything. Sections: Build and run; What each part does; Next steps.</li>
+<li><a href="https://krishiv00.github.io/GLIM/bp-2d/">2D triangle</a>: A colored triangle in pixel coordinates, with a Camera2D. It shows the full 2D drawing path: window, shader, vertex array, camera, draw. Sections: How it fits together; Make it yours.</li>
+<li><a href="https://krishiv00.github.io/GLIM/bp-3d/">3D scene with a cube</a>: A spinning cube sitting in the middle of a floor grid, with a free-fly camera: mouse look, W A S D movement, Space / Ctrl for up and down, Shift to sprint. This is the &quot;plug and play&quot; 3D starting point. Sections: How it fits together; Make it yours.</li>
+<li><a href="https://krishiv00.github.io/GLIM/bp-ripple/">Ripple field</a>: A field of 3600 cubes (60 x 60) moving in a wave, drawn with one instanced draw call. Click to send a shockwave through it. Sections: How it fits together; Make it yours.</li>
+</ul>
+<h3>System</h3>
+<ul>
+<li><a href="https://krishiv00.github.io/GLIM/window/">Window</a>: gl::Window creates the OS window and the OpenGL context, runs the event queue and presents frames. Sections: Creating a window; Modes; Style and state; The main loop methods; Framerate and vsync; Title and metadata; Size, position and state; Appearance and attention; Mouse cursor and key repeat; Desktop video mode; Raw GLFW access; Member reference.</li>
+<li><a href="https://krishiv00.github.io/GLIM/events/">Events</a>: Events tell you that something happened: a key was pressed, the window was resized, the mouse moved. GLIM follows the SFML 3 model: PollEvents() returns a std::optional&lt;gl::Event&gt;, and you ask the event which type it is. Sections: Reading an event; Event types; Resizing; Key presses; Text input; Mouse events; File drop.</li>
+<li><a href="https://krishiv00.github.io/GLIM/input/">Keyboard and mouse</a>: gl::Keyboard and gl::Mouse give you the current state of input at any moment, without waiting for an event. They are static classes: no objects to create. Sections: Polling vs events; Keyboard; Mouse; Quick reference.</li>
+<li><a href="https://krishiv00.github.io/GLIM/math/">Vectors and colors</a>: The Vector2 and Vector3 types (Vector2f, Vector3i, and so on) with their operations, plus the gl::Color type. Sections: Vector2 and Vector3; Color.</li>
+<li><a href="https://krishiv00.github.io/GLIM/time/">Clock and Profiler</a>: gl::Clock measures delta time and elapsed time, and gl::Profiler reports FPS and frame timing. Sections: Clock; Profiler.</li>
+</ul>
+<h3>Graphics</h3>
+<ul>
+<li><a href="https://krishiv00.github.io/GLIM/shader/">Shaders</a>: gl::Shader compiles and links a vertex + fragment shader pair and gives you a typed way to set uniforms. gl::ComputeShader does the same for compute programs (see SSBO and compute). Both derive from ShaderBase, which holds everything they share: the program object, Use(), SetUniform and GetId(). Sections: Loading; Using a shader; Setting uniforms; Member reference; GLSL attribute locations.</li>
+<li><a href="https://krishiv00.github.io/GLIM/vertex-array/">VertexArray</a>: gl::VertexArray holds vertex data on the CPU side, uploads it for you and draws it. You describe what one vertex looks like once, then append vertices. Sections: The three steps; Primitive types; Changing data; Drawing without CPU data; Common recipes; Index buffers; Instancing; Member reference.</li>
+<li><a href="https://krishiv00.github.io/GLIM/cameras/">Cameras</a>: A camera produces one glm::mat4, the view-projection matrix. Camera2D and Camera3D both derive from gl::Camera. Sections: Camera2D; Camera3D.</li>
+<li><a href="https://krishiv00.github.io/GLIM/textures/">Textures</a>: GLIM has three texture classes, each for a different job. Sections: Texture; GpuTexture; CubemapTexture.</li>
+<li><a href="https://krishiv00.github.io/GLIM/render-target/">RenderTarget</a>: A gl::RenderTarget is a texture you can draw into, so a later pass can read it. Sections: Creating; Drawing into it and reading it back; Copying straight to the window; Resizing; Member reference.</li>
+<li><a href="https://krishiv00.github.io/GLIM/ssbo-compute/">SSBO and compute</a>: Shader Storage Buffer Objects (SSBOs) are big read/write buffers a shader can use, and compute shaders are programs that run on the GPU without drawing anything. Together they let you run simulations, particle systems and data processing on the GPU. GLIM wraps buffers (SSBO), compute programs (ComputeShader) and the memory barriers between them. Sections: SSBO; ComputeShader; Memory barriers; Putting it together: GPU particles.</li>
+</ul>
+<h3>Extras</h3>
+<ul>
+<li><a href="https://krishiv00.github.io/GLIM/shapes/">Shapes and collision</a>: GLIM includes simple 2D and 3D geometric shapes and an Intersects() function for every pair that makes sense. They are plain data structs: they don't draw anything and don't have to match what you render. Use them for collision checks, hit tests and picking. Sections: 2D shapes; 3D shapes; Which pairs exist; Examples; Accuracy notes.</li>
+<li><a href="https://krishiv00.github.io/GLIM/audio/">Audio</a>: GLIM plays sound through OpenAL. There are two playable types and one device object. Sections: Quick start; Supported formats; Controls (Sound and Music); Sound; Music; Changing audio devices; Member reference.</li>
+<li><a href="https://krishiv00.github.io/GLIM/widgets/">Widgets and clipboard</a>: GLIM is growing a set of quick, ready-to-use widgets so you can build tools without bringing in a GUI library. At the moment there is one: Textbox. Widgets are logic only: they hold state and react to events, and leave drawing to you. Sections: Textbox; Clipboard.</li>
+</ul>
+<h3>Going further</h3>
+<ul>
+<li><a href="https://krishiv00.github.io/GLIM/raw-opengl/">Using raw OpenGL</a>: GLIM is a convenience layer, not an environment you have to work inside. It wraps the common cases so you don't have to write the setup yourself, and everything else in OpenGL stays available: the same context, the same objects, in the same program. Whatever GLIM doesn't wrap is not a limitation of GLIM. Anything you can do with OpenGL, you can do next to it. Sections: What you already have; Rules for mixing; Example: uniform buffer; Example: render state toggles; Example: GLFW features GLIM doesn't wrap.</li>
+<li><a href="https://krishiv00.github.io/GLIM/recipes/">Recipes</a>: Longer examples that combine several GLIM classes. Sections: Hot-reloading a shader; Post-processing with a depth-tested scene; Loading dropped files; GPU particles.</li>
+<li><a href="https://krishiv00.github.io/GLIM/from-sfml/">Coming from SFML</a>: GLIM deliberately mirrors SFML 3, so most of your reflexes carry over. This page maps the SFML calls you know to their GLIM equivalents, and lists where the two genuinely differ. Sections: Quick translation; Differences; What GLIM adds over SFML.</li>
+<li><a href="https://krishiv00.github.io/GLIM/troubleshooting/">Troubleshooting</a>: Find your symptom, read the likely cause. Sections: The window doesn't open / throws &quot;failed to create window&quot;; Black screen; Something is missing in 3D (a face or whole object invisible); The 3D image is stretched; My uniform has no effect; Shader file not found; Crash on exit, or crash in a destructor; Mouse look drifts or does not work; Keys feel stuck or stale; Texture is upside down or white; Vertex data looks like garbage; Normalize() assertion / NaN positions; Build and link errors; Audio problems; Clipboard returns nothing on Linux.</li>
+</ul>
+</div>
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="glim-documentation">GLIM Documentation</h1>
+<p>GLIM is a C++20 framework that wraps the boring parts of OpenGL (windows, shaders, buffers, textures, cameras, input) in small objects with an <a href="from-sfml/">SFML-style</a> API. It does <strong>not</strong> hide OpenGL. Every object exposes its raw handle, so you can mix GLIM and plain <code>gl*</code> calls in the same program whenever you need something GLIM doesn't provide.</p>
+<pre><code class="language-cpp">#include "GLIM/Graphics.hpp"
+
+int main() {
+    gl::Window window(1280, 720, "Hello GLIM", gl::Mode::Mode3D);
+
+    while (window.IsOpen()) {
+        while (const auto event = window.PollEvents()) { /* handle events */ }
+
+        window.Clear(gl::Color(0.1f, 0.1f, 0.15f));
+        // draw
+        window.Display();
+    }
+}
+</code></pre>
+<h2 id="how-these-docs-are-organised">How these docs are organised<a class="anchor" href="#how-these-docs-are-organised" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>If you want to...</th>
+<th>Go to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Get a project compiling and linking</td>
+<td><a href="installation/">Installation and linking</a></td>
+</tr>
+<tr>
+<td>Understand the main loop step by step</td>
+<td><a href="first-window/">Your first window</a></td>
+</tr>
+<tr>
+<td>Learn the conventions every class follows</td>
+<td><a href="concepts/">Core concepts</a></td>
+</tr>
+<tr>
+<td>Start from working code</td>
+<td><a href="bp-window/">Copy-paste boilerplate</a>: <a href="bp-window/">empty window</a>, <a href="bp-2d/">2D triangle</a>, <a href="bp-3d/">3D scene with a free-fly camera and a cube</a>, <a href="bp-ripple/">ripple field</a></td>
+</tr>
+<tr>
+<td>Look up a class</td>
+<td>The <strong>System</strong>, <strong>Graphics</strong> and <strong>Extras</strong> sections in the sidebar</td>
+</tr>
+<tr>
+<td>Use a raw OpenGL feature GLIM doesn't wrap</td>
+<td><a href="raw-opengl/">Using raw OpenGL</a></td>
+</tr>
+<tr>
+<td>Port SFML code</td>
+<td><a href="from-sfml/">Coming from SFML</a></td>
+</tr>
+<tr>
+<td>Fix something that renders wrong</td>
+<td><a href="troubleshooting/">Troubleshooting</a></td>
+</tr>
+</tbody></table></div>
+<p>New to GLIM? Read <strong>Installation</strong>, <strong>Your first window</strong> and <strong>Core concepts</strong>, then copy a boilerplate and start changing it.</p>
+<h2 id="what-glim-gives-you">What GLIM gives you<a class="anchor" href="#what-glim-gives-you" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Window and context</strong> in one line: OpenGL 4.6 core context, GLEW initialised, depth test and culling configured for 2D or 3D, vsync, framerate limit, fullscreen toggle.</li>
+<li><strong>Events and input</strong> with the same shape as SFML 3: <code>std::optional&lt;Event&gt;</code> from <code>PollEvents()</code>, typed events checked with <code>getIf&lt;T&gt;()</code>, plus polled <code>Keyboard</code> / <code>Mouse</code> state.</li>
+<li><strong>Shaders</strong> loaded from files with a typed <code>SetUniform</code> and cached uniform locations. Compute shaders are supported too.</li>
+<li><strong>VertexArray</strong>: declare the layout once, append vertices, draw. No manual strides or attribute pointers.</li>
+<li><strong>Cameras</strong> that produce a view-projection matrix: <code>Camera2D</code> (pixel coordinates) and <code>Camera3D</code> (first-person style, plug and play).</li>
+<li><strong>Textures, cubemaps, render targets, SSBOs</strong> for the common GPU resources.</li>
+<li><strong>Vectors, colors, clocks, a profiler, shapes with collision tests, audio and a text-input widget.</strong></li>
+</ul>
+<h2 id="what-glim-leaves-to-you">What GLIM leaves to you<a class="anchor" href="#what-glim-leaves-to-you" aria-label="Link to this section">#</a></h2>
+<p>GLIM is a convenience layer over OpenGL, not an environment. These are things it doesn't wrap, and all of them remain available through plain OpenGL in the same program:</p>
+<ul>
+<li>It is not a scene graph, renderer or engine. You decide what to draw and in what order.</li>
+<li>There is no <code>Drawable</code> / <code>draw()</code> model like SFML. You bind a shader, set uniforms and draw a <code>VertexArray</code>.</li>
+<li>There is no text or font rendering and no GUI toolkit. The <a href="widgets/">Textbox widget</a> only handles input logic.</li>
+<li>One window per program.</li>
+</ul>
+<h2 id="conventions-used-in-these-docs">Conventions used in these docs<a class="anchor" href="#conventions-used-in-these-docs" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Everything lives in the <code>gl</code> namespace.</li>
+<li>Method names are <code>PascalCase</code>.</li>
+<li>Code blocks have a <strong>Copy</strong> button. Full programs are on the boilerplate pages.</li>
+<li>Blockquote callouts mark things that commonly trip people up:</li>
+</ul>
+<div class="callout note"><p class="callout-title">Note</p>
+<p>A note adds context.</p>
+</div>
+<div class="callout warning"><p class="callout-title">Warning</p>
+<p>A warning marks something that crashes or silently renders nothing.</p>
+</div>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><span></span><a class="next" href="installation/"><small>Next</small>Installation and linking</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#how-these-docs-are-organised" data-id="how-these-docs-are-organised">How these docs are organised</a><a href="#what-glim-gives-you" data-id="what-glim-gives-you">What GLIM gives you</a><a href="#what-glim-leaves-to-you" data-id="what-glim-leaves-to-you">What GLIM leaves to you</a><a href="#conventions-used-in-these-docs" data-id="conventions-used-in-these-docs">Conventions used in these docs</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="assets/site.js"></script>
+</body>
+
+</html>

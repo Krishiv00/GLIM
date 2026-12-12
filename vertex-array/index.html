@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VertexArray - GLIM Docs</title>
+  <meta name="description" content="gl::VertexArray holds vertex data on the CPU side, uploads it for you and draws it. You describe what one vertex looks like once, then append vertices.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/vertex-array/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-ripple/" data-slug="bp-ripple">Ripple field</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array" class="current" aria-current="page">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="vertexarray">VertexArray</h1>
+<p><code>gl::VertexArray</code> holds vertex data on the CPU side, uploads it for you and draws it. You describe <em>what one vertex looks like</em> once, then append vertices.</p>
+<pre><code class="language-cpp">gl::VertexArray triangle(gl::PrimitiveType::Triangles);
+triangle.PushLayout&lt;float&gt;(2);   // location 0: position (x, y)
+triangle.PushLayout&lt;float&gt;(3);   // location 1: color (r, g, b)
+
+triangle.Append(
+    0.f,  0.5f,  1.f, 0.f, 0.f,
+   -0.5f, -0.5f, 0.f, 1.f, 0.f,
+    0.5f, -0.5f, 0.f, 0.f, 1.f
+);
+
+triangle.Draw();
+</code></pre>
+<p>Internally this creates the VAO and VBO, computes the stride and offsets, sets up the attribute pointers, and re-uploads when the data changed.</p>
+<h2 id="the-three-steps">The three steps<a class="anchor" href="#the-three-steps" aria-label="Link to this section">#</a></h2>
+<h3 id="1-describe-the-layout">1. Describe the layout<a class="anchor" href="#1-describe-the-layout" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-cpp">template&lt;typename T&gt; void PushLayout(unsigned int count, bool normalized = false);
+</code></pre>
+<p>Each call adds one <strong>attribute</strong> of <code>count</code> components of type <code>T</code>. The first call is <code>location = 0</code> in the vertex shader, the second <code>location = 1</code>, and so on. Do this before the first <code>Append</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>T</code></th>
+<th>Shader input</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>float</code></td>
+<td><code>float</code>, <code>vec2</code>, <code>vec3</code>, <code>vec4</code></td>
+<td>The usual choice</td>
+</tr>
+<tr>
+<td><code>unsigned int</code></td>
+<td><code>uint</code>, <code>uvec2</code>, <code>uvec3</code>, <code>uvec4</code></td>
+<td>Arrives as an <strong>integer</strong></td>
+</tr>
+<tr>
+<td><code>unsigned char</code></td>
+<td><code>uint</code>, <code>uvec2</code>, <code>uvec3</code>, <code>uvec4</code></td>
+<td>Arrives as an <strong>integer</strong> (0 to 255)</td>
+</tr>
+</tbody></table></div>
+<p>Only these three types are supported.</p>
+<p><code>normalized</code> only matters for <code>unsigned int</code> and <code>unsigned char</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>normalized</code></th>
+<th>Shader input</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>false</code> (default)</td>
+<td>integer: <code>in uvec4 a_Color;</code> holds <code>0..255</code></td>
+</tr>
+<tr>
+<td><code>true</code></td>
+<td>float in <code>0..1</code>: <code>in vec4 a_Color;</code></td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">va.PushLayout&lt;unsigned char&gt;(4, true);   // 4 bytes, read as vec4 in 0..1
+</code></pre>
+<h3 id="2-append-vertices">2. Append vertices<a class="anchor" href="#2-append-vertices" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-cpp">template&lt;typename... Args&gt; void Append(Args... args);
+</code></pre>
+<p><code>Append</code> copies the raw bytes of every argument, in order, to the end of the buffer. The arguments just have to add up to whole vertices, so all of these are equivalent:</p>
+<pre><code class="language-cpp">va.Append(1.f, 2.f, 3.f,  0.f, 1.f, 0.f);                  // loose floats
+va.Append(position, 0.f, 1.f, 0.f);                        // a Vector3f then three floats
+va.Append(position, gl::Color(0.f, 1.f, 0.f));             // Vector3f then a Color (4 floats)
+</code></pre>
+<p>Any trivially copyable type works (<code>float</code>, <code>gl::Vector2f</code>, <code>gl::Vector3f</code>, <code>gl::Color</code>, <code>glm::vec3</code>, your own plain structs).</p>
+<div class="callout warning"><p class="callout-title">Warning</p>
+<p>The <strong>type</strong> you pass decides how many bytes are written, and nothing checks it against your layout. A layout of <code>float</code> attributes needs <code>float</code> arguments:</p>
+<ul>
+<li><code>va.Append(1, 0, 0)</code> writes three 4-byte <strong>ints</strong>, which the GPU reads as garbage floats. Write <code>1.f, 0.f, 0.f</code>.</li>
+<li><code>va.Append(1.0, 0.0)</code> writes 8-byte <strong>doubles</strong>. Use the <code>f</code> suffix.</li>
+</ul>
+<p>The total number of bytes must be a multiple of the vertex size or an <code>assert</code> fires on upload (debug builds).</p>
+</div>
+<h3 id="3-draw">3. Draw<a class="anchor" href="#3-draw" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-cpp">shader.Use();
+va.Draw();
+</code></pre>
+<p><code>Draw()</code> uploads the data to the GPU first if anything changed since the last upload, then draws all vertices. The data is uploaded once and reused, so static meshes cost nothing per frame.</p>
+<p>Drawing a <code>VertexArray</code> that has no layout asserts in debug builds and draws nothing in release builds.</p>
+<h2 id="primitive-types">Primitive types<a class="anchor" href="#primitive-types" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">gl::VertexArray va(gl::PrimitiveType::Lines);
+va.SetPrimitiveType(gl::PrimitiveType::LineStrip);   // can be changed later
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>gl::PrimitiveType</code></th>
+<th>Every vertex...</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Points</code></td>
+<td>is one point. Set <code>gl_PointSize</code> in the vertex shader (point size control is enabled).</td>
+</tr>
+<tr>
+<td><code>Lines</code></td>
+<td>pairs up: 2 vertices per line segment</td>
+</tr>
+<tr>
+<td><code>LineStrip</code></td>
+<td>connects to the previous one</td>
+</tr>
+<tr>
+<td><code>Triangles</code></td>
+<td>groups of 3 form a triangle</td>
+</tr>
+<tr>
+<td><code>TriangleStrip</code></td>
+<td>forms a triangle with the previous two</td>
+</tr>
+<tr>
+<td><code>TriangleFan</code></td>
+<td>forms a triangle with the first vertex and the previous one</td>
+</tr>
+</tbody></table></div>
+<p><code>VertexArray()</code> with no argument is also allowed (it defaults to <code>Triangles</code>); <code>VertexArray(PrimitiveType)</code> is the usual constructor.</p>
+<h2 id="changing-data">Changing data<a class="anchor" href="#changing-data" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">va.Clear();          // removes all vertices, keeps the layout
+va.Append(...);      // add new ones, uploaded on the next Draw()
+</code></pre>
+<p>Per-frame rebuilding is fine for a few thousand vertices (sprites, debug lines). Each change re-uploads the whole buffer, so for very large dynamic meshes do the work on the GPU or use <a href="../raw-opengl/">raw OpenGL</a> with <code>glBufferSubData</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>void Clear()</code></td>
+<td>Remove all vertices and indices (layouts are kept)</td>
+</tr>
+<tr>
+<td><code>void ClearIndices()</code> / <code>void ClearInstances()</code></td>
+<td>Remove only the indices / the instance data</td>
+</tr>
+<tr>
+<td><code>unsigned int GetVertexCount() const</code></td>
+<td>Number of vertices appended</td>
+</tr>
+<tr>
+<td><code>unsigned int GetIndexCount() const</code> / <code>GetInstanceCount() const</code></td>
+<td>Number of indices / instances appended</td>
+</tr>
+<tr>
+<td><code>void Upload() const</code></td>
+<td>Force an upload now. <code>Draw()</code> does it automatically when needed.</td>
+</tr>
+<tr>
+<td><code>void SetPrimitiveType(PrimitiveType)</code></td>
+<td>Change how vertices are assembled</td>
+</tr>
+</tbody></table></div>
+<h2 id="drawing-without-cpu-data">Drawing without CPU data<a class="anchor" href="#drawing-without-cpu-data" aria-label="Link to this section">#</a></h2>
+<h3 id="drawemptyvertexcount"><code>DrawEmpty(vertexCount)</code><a class="anchor" href="#drawemptyvertexcount" aria-label="Link to this section">#</a></h3>
+<p>Draws <code>vertexCount</code> vertices with <strong>no attributes at all</strong>. The vertex shader builds everything from <code>gl_VertexID</code>. It is how you draw a full-screen pass without a buffer:</p>
+<pre><code class="language-cpp">gl::VertexArray fullscreen(gl::PrimitiveType::Triangles);
+fullscreen.DrawEmpty(3);
+</code></pre>
+<pre><code class="language-glsl">// vertex shader: one oversized triangle covering the screen
+out vec2 v_UV;
+void main() {
+    vec2 p = vec2((gl_VertexID &lt;&lt; 1) &amp; 2, gl_VertexID &amp; 2);
+    v_UV = p;
+    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+</code></pre>
+<h3 id="drawconst-ssbo"><code>Draw(const SSBO&amp;)</code><a class="anchor" href="#drawconst-ssbo" aria-label="Link to this section">#</a></h3>
+<p>Draws vertices that live in a <a href="../ssbo-compute/">shader storage buffer</a> (for example, written by a compute shader), reading them with this array's layout. The vertex count is the buffer size divided by the vertex size. See the GPU particles recipe in <a href="../recipes/#gpu-particles">Recipes</a>.</p>
+<pre><code class="language-cpp">particleLayout.Draw(particleBuffer);
+</code></pre>
+<p>After a <code>Draw(ssbo)</code> the array re-applies its own buffer on the next normal <code>Draw()</code>, so you can mix both on one object. Indices are not used by <code>Draw(ssbo)</code>.</p>
+<h2 id="common-recipes">Common recipes<a class="anchor" href="#common-recipes" aria-label="Link to this section">#</a></h2>
+<p><strong>Textured quad</strong> (two triangles; position + texture coordinates):</p>
+<pre><code class="language-cpp">gl::VertexArray quad(gl::PrimitiveType::Triangles);
+quad.PushLayout&lt;float&gt;(2);   // position
+quad.PushLayout&lt;float&gt;(2);   // uv
+
+quad.Append(
+    0.f,   0.f,   0.f, 1.f,
+    100.f, 0.f,   1.f, 1.f,
+    100.f, 100.f, 1.f, 0.f,
+
+    0.f,   0.f,   0.f, 1.f,
+    100.f, 100.f, 1.f, 0.f,
+    0.f,   100.f, 0.f, 0.f
+);
+</code></pre>
+<p>(UV <code>(0, 0)</code> is the bottom-left of the image, and 2D screen y grows downwards, hence <code>v = 1</code> at the top edge.)</p>
+<p><strong>A grid of lines:</strong></p>
+<pre><code class="language-cpp">gl::VertexArray grid(gl::PrimitiveType::Lines);
+grid.PushLayout&lt;float&gt;(3);
+for (int i = -10; i &lt;= 10; ++i) {
+    grid.Append(float(i), 0.f, -10.f,   float(i), 0.f, 10.f);
+    grid.Append(-10.f, 0.f, float(i),   10.f, 0.f, float(i));
+}
+</code></pre>
+<p><strong>Points:</strong></p>
+<pre><code class="language-cpp">gl::VertexArray stars(gl::PrimitiveType::Points);
+stars.PushLayout&lt;float&gt;(2);
+// vertex shader: gl_PointSize = 4.0;
+</code></pre>
+<h2 id="index-buffers">Index buffers<a class="anchor" href="#index-buffers" aria-label="Link to this section">#</a></h2>
+<p>With indices, vertices are drawn in the order of the indices, so a shared corner is stored once:</p>
+<pre><code class="language-cpp">gl::VertexArray quad(gl::PrimitiveType::Triangles);
+quad.PushLayout&lt;float&gt;(2);
+
+quad.Append(
+    -0.5f, -0.5f,
+     0.5f, -0.5f,
+     0.5f,  0.5f,
+    -0.5f,  0.5f
+);
+
+quad.AppendIndices(0, 1, 2,  0, 2, 3);
+
+quad.Draw();
+</code></pre>
+<p><code>AppendIndices</code> takes any integer type (stored as <code>unsigned int</code>). Once there is at least one index, <code>Draw()</code> uses them. <code>ClearIndices()</code> goes back to drawing the vertices in order, and <code>Clear()</code> removes the vertices and the indices.</p>
+<h2 id="instancing">Instancing<a class="anchor" href="#instancing" aria-label="Link to this section">#</a></h2>
+<p>Instancing draws the same mesh many times in one call. There are two ways to give each instance its own data.</p>
+<p><strong>Instance attributes.</strong> Attributes that advance once per instance instead of once per vertex. Push the vertex layout first, then the instance layout, then append the data:</p>
+<pre><code class="language-cpp">gl::VertexArray mesh(gl::PrimitiveType::Triangles);
+mesh.PushLayout&lt;float&gt;(2);            // location 0: vertex position
+mesh.PushInstanceLayout&lt;float&gt;(2);    // location 1: per-instance offset
+mesh.PushInstanceLayout&lt;float&gt;(3);    // location 2: per-instance color
+
+mesh.Append(0.f, 0.1f,  -0.1f, -0.1f,  0.1f, -0.1f);
+
+mesh.AppendInstance(-0.5f, 0.f,  1.f, 0.f, 0.f);   // instance 0
+mesh.AppendInstance( 0.5f, 0.f,  0.f, 0.f, 1.f);   // instance 1
+
+mesh.DrawInstanced();                 // draws GetInstanceCount() instances
+</code></pre>
+<pre><code class="language-glsl">layout(location = 0) in vec2 a_Position;
+layout(location = 1) in vec2 a_Offset;     // changes per instance
+layout(location = 2) in vec3 a_Color;      // changes per instance
+</code></pre>
+<p>Instance attributes use the locations right after the vertex attributes. <code>PushLayout</code> can't be called after <code>PushInstanceLayout</code>.</p>
+<p><strong><code>gl_InstanceID</code>.</strong> <code>DrawInstanced(count)</code> draws <code>count</code> instances with no instance attributes, and the vertex shader reads its data with <code>gl_InstanceID</code>, for example from an <a href="../ssbo-compute/">SSBO</a>:</p>
+<pre><code class="language-cpp">mesh.DrawInstanced(10000);
+</code></pre>
+<p><code>Draw()</code> draws a single instance. <code>DrawEmpty(vertexCount, instanceCount)</code> combines <code>gl_VertexID</code> and <code>gl_InstanceID</code> with no buffers at all.</p>
+<h2 id="member-reference">Member reference<a class="anchor" href="#member-reference" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>VertexArray()</code> / <code>VertexArray(PrimitiveType)</code></td>
+<td>Create</td>
+</tr>
+<tr>
+<td><code>void PushLayout&lt;T&gt;(count, normalized = false)</code></td>
+<td>Add a vertex attribute</td>
+</tr>
+<tr>
+<td><code>void PushInstanceLayout&lt;T&gt;(count, normalized = false)</code></td>
+<td>Add a per-instance attribute</td>
+</tr>
+<tr>
+<td><code>void Append(args...)</code></td>
+<td>Append raw vertex data</td>
+</tr>
+<tr>
+<td><code>void AppendInstance(args...)</code></td>
+<td>Append raw instance data</td>
+</tr>
+<tr>
+<td><code>void AppendIndices(indices...)</code></td>
+<td>Append indices</td>
+</tr>
+<tr>
+<td><code>void SetPrimitiveType(PrimitiveType)</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>void Clear()</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>void Upload() const</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>void Draw() const</code></td>
+<td>Upload if needed, then draw</td>
+</tr>
+<tr>
+<td><code>void Draw(const SSBO&amp;) const</code></td>
+<td>Draw vertices stored in an SSBO</td>
+</tr>
+<tr>
+<td><code>void DrawInstanced() const</code> / <code>DrawInstanced(unsigned int count) const</code></td>
+<td>Draw all instances / <code>count</code> instances</td>
+</tr>
+<tr>
+<td><code>void DrawEmpty(unsigned int count, unsigned int instances = 1) const</code></td>
+<td>Draw <code>count</code> attribute-less vertices</td>
+</tr>
+<tr>
+<td><code>unsigned int GetVertexCount() const</code></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p><code>VertexArray</code> is move-only.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../shader/"><small>Previous</small>Shaders</a><a class="next" href="../cameras/"><small>Next</small>Cameras</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#the-three-steps" data-id="the-three-steps">The three steps</a><a class="sub" href="#1-describe-the-layout" data-id="1-describe-the-layout">1. Describe the layout</a><a class="sub" href="#2-append-vertices" data-id="2-append-vertices">2. Append vertices</a><a class="sub" href="#3-draw" data-id="3-draw">3. Draw</a><a href="#primitive-types" data-id="primitive-types">Primitive types</a><a href="#changing-data" data-id="changing-data">Changing data</a><a href="#drawing-without-cpu-data" data-id="drawing-without-cpu-data">Drawing without CPU data</a><a class="sub" href="#drawemptyvertexcount" data-id="drawemptyvertexcount">DrawEmpty(vertexCount)</a><a class="sub" href="#drawconst-ssbo" data-id="drawconst-ssbo">Draw(const SSBO&amp;)</a><a href="#common-recipes" data-id="common-recipes">Common recipes</a><a href="#index-buffers" data-id="index-buffers">Index buffers</a><a href="#instancing" data-id="instancing">Instancing</a><a href="#member-reference" data-id="member-reference">Member reference</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>
