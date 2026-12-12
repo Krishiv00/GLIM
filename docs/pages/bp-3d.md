@@ -72,6 +72,9 @@ int main() {
     // locks fps to monitor
     window.SetVsync(true);
 
+    // hide and lock the cursor for mouse look
+    window.SetMouseCaptured(true);
+
     gl::Shader shader(
         // vertex shader code
         R"(
@@ -116,18 +119,13 @@ int main() {
     BuildGrid(grid, 10);
 
     gl::Camera3D camera(gl::Vector3f(0.f, 1.6f, 4.f), gl::Vector2f(-HalfPi, -0.25f));
-    camera.SetFov(70);
+    camera.SetFov(60);
     camera.SetAspect(
         static_cast<float>(window.GetSize().x) /
         static_cast<float>(window.GetSize().y)
     );
 
-    bool captured = true;
-
-    // center mouse on window
-    gl::Mouse::SetPosition(window, gl::Vector2i(window.GetSize() / 2u));
-
-    constexpr float lookSensitivity = 0.00175f; // radians per pixel
+    constexpr float lookSensitivity = 0.0025f; // radians per pixel
     constexpr float walkSpeed = 4.f; // units per second
     constexpr float sprintSpeed = 12.f;
 
@@ -144,9 +142,7 @@ int main() {
                 }
 
                 if (key->Scancode == gl::Keyboard::Scancode::Tab) {
-                    captured = !captured;
-                    window.SetMouseVisible(!captured);
-                    if (captured) gl::Mouse::SetPosition(window, gl::Vector2i(window.GetSize() / 2u));
+                    window.SetMouseCaptured(!window.IsMouseCaptured());
                 }
             }
 
@@ -161,7 +157,7 @@ int main() {
             }
 
             if (const auto* moved = event->getIf<gl::Event::MouseMoved>()) {
-                if (captured) {
+                if (window.IsMouseCaptured()) {
                     // mouse right -> turn right, mouse down -> look down
                     camera.Rotate(gl::Vector2f(
                         static_cast<float>(moved->Delta.x) * lookSensitivity,
@@ -171,14 +167,8 @@ int main() {
             }
 
             if (event->is<gl::Event::FocusLost>()) {
-                captured = false;
-                window.SetMouseVisible(true);
+                window.SetMouseCaptured(false);
             }
-        }
-
-        if (captured) {
-            // snap mouse to widow center every frame if captured
-            gl::Mouse::SetPosition(window, gl::Vector2i(window.GetSize() / 2u));
         }
 
         // keyboard movement
@@ -230,7 +220,7 @@ int main() {
 
 **Movement.** `GetForward()` is the full look direction (fly mode). Use `GetFront()` instead for walking on the ground: it is the same direction flattened onto the XZ plane. `GetRight()` is the strafe direction. Directions are summed, normalized (guarded by `LengthSquared() > 0` because `Normalize()` asserts on a zero vector), then scaled by `speed * dt`.
 
-**Mouse look.** In 3D mode the cursor is hidden but not locked. The sample puts the cursor back in the window centre every frame, so `MouseMoved::Delta` is the movement since the last frame. Right and down mouse movement is positive, so yaw adds `Delta.x` and pitch subtracts `Delta.y`. Pitch is clamped to ±89° by the camera.
+**Mouse look.** `SetMouseCaptured(true)` hides the cursor and locks it to the window, so `MouseMoved::Delta` keeps reporting movement with no edges. Right and down mouse movement is positive, so yaw adds `Delta.x` and pitch subtracts `Delta.y`. Pitch is clamped to ±89° by the camera.
 
 **Focus and Tab.** When the window loses focus the sample releases the mouse so you can click away. <kbd>Tab</kbd> toggles capture while running.
 

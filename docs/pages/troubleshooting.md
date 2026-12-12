@@ -42,9 +42,9 @@ This also happens with objects stored in globals or `static` variables, which ou
 
 ## Mouse look drifts or does not work
 
-- Make sure you re-centre the cursor every frame and don't apply look while the window is unfocused or the mouse is released. See [Cameras: mouse look](cameras.md#mouse-look).
-- Recentering relies on moving the cursor from code. On platforms where that is restricted (some Wayland setups), use `window.SetMouseCaptured(true)` instead and keep using the `MouseMoved` deltas.
-- `Mode3D` hides the cursor but doesn't lock it. If it escapes the window, input stops until it comes back. Recentering prevents this.
+- Call `window.SetMouseCaptured(true)`. Hiding the cursor with `SetMouseVisible(false)` does not lock it, so it can leave the window.
+- Only rotate the camera while `window.IsMouseCaptured()` is `true`.
+- Don't also move the cursor with `gl::Mouse::SetPosition` while it is captured. It isn't needed. See [Cameras: mouse look](cameras.md#mouse-look).
 
 ## Keys feel stuck or stale
 

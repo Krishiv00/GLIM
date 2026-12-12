@@ -103,7 +103,7 @@ Pitch is clamped to ±89°. Yaw wraps around.
 
 ### Mouse look
 
-In `Mode3D` the cursor is hidden but not locked. `window.SetMouseCaptured(true)` locks it to the window so `MouseMoved::Delta` keeps reporting movement with no edges. The [3D boilerplate](bp-3d.md) instead centres the cursor every frame with `gl::Mouse::SetPosition`. Either way the camera rotates by `MouseMoved::Delta`:
+The cursor is visible by default, in `Mode3D` too. `window.SetMouseVisible(false)` hides it without locking it. `window.SetMouseCaptured(true)` hides it and locks it to the window so `MouseMoved::Delta` keeps reporting movement with no edges. The [3D boilerplate](bp-3d.md) does this and rotates the camera by `MouseMoved::Delta`:
 
 ```cpp
 camera.Rotate(gl::Vector2f(
@@ -111,8 +111,6 @@ camera.Rotate(gl::Vector2f(
     static_cast<float>(-moved->Delta.y) * sensitivity
 ));
 ```
-
-`SetPosition` also updates the reference point for `MouseMoved::Delta`, so recentering doesn't produce a delta.
 
 ### Model matrices
 

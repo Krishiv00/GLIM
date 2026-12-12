@@ -76,7 +76,7 @@ while (window.IsOpen()) {
 | Blending | on, `GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA` |
 | `GL_PROGRAM_POINT_SIZE` | on (set `gl_PointSize` in your vertex shader) |
 | Viewport | set to the framebuffer size on every resize |
-| `Mode3D` | depth test on, back-face culling on, front face counter-clockwise, cursor hidden |
+| `Mode3D` | depth test on, back-face culling on, front face counter-clockwise |
 | `Mode2D` | depth test off, face culling off |
 | `Texture` defaults | repeat on, smoothing off (nearest), mipmaps generated |
 

@@ -121,7 +121,7 @@ if (const auto* moved = event->getIf<gl::Event::MouseMoved>()) {
 
 Positions are in window coordinates in pixels, with `(0, 0)` at the top-left of the window.
 
-`MouseMoved::Delta` is computed against the last known cursor position. If you re-centre the cursor with `gl::Mouse::SetPosition`, GLIM updates that reference too, so recentering does not produce a fake delta. This is what [mouse look](cameras.md#mouse-look) relies on.
+`MouseMoved::Delta` is computed against the last known cursor position. If you re-centre the cursor with `gl::Mouse::SetPosition`, GLIM updates that reference too, so recentering does not produce a fake delta.
 
 ## File drop
 

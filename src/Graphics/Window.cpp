@@ -179,6 +179,7 @@ Window::~Window() {
 Window::Window(Window&& other) noexcept
     : m_Handle(std::exchange(other.m_Handle, nullptr)),
     m_Fullscreen(other.m_Fullscreen), m_Vsync(other.m_Vsync), m_KeyRepeatEnabled(other.m_KeyRepeatEnabled),
+    m_MouseVisible(other.m_MouseVisible), m_MouseCaptured(other.m_MouseCaptured),
     m_LastSize(other.m_LastSize), m_LastPosition(other.m_LastPosition),
     m_EventQueue(std::move(other.m_EventQueue)),
     m_TargetFrameTime(other.m_TargetFrameTime), m_FrameClock(other.m_FrameClock) {
@@ -197,6 +198,8 @@ Window& Window::operator=(Window&& other) noexcept {
         m_Fullscreen = other.m_Fullscreen;
         m_Vsync = other.m_Vsync;
         m_KeyRepeatEnabled = other.m_KeyRepeatEnabled;
+        m_MouseVisible = other.m_MouseVisible;
+        m_MouseCaptured = other.m_MouseCaptured;
 
         m_LastSize = other.m_LastSize;
         m_LastPosition = other.m_LastPosition;
@@ -241,6 +244,9 @@ void Window::Create(
 
     m_Fullscreen = state == State::Fullscreen;
 
+    m_MouseVisible = true;
+    m_MouseCaptured = false;
+
     const Vector2u desktopSize = VideoMode::GetDesktopMode().Size;
     const Vector2u defaultSize = Vector2f(desktopSize) / 1.5f;
 
@@ -266,10 +272,6 @@ void Window::Create(
     if (mode == Mode::Mode3D) {
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_CULL_FACE);
-        glCullFace(GL_BACK);
-        glFrontFace(GL_CCW);
-
-        SetMouseVisible(false);
     } else if (mode == Mode::Mode2D) {
         glDisable(GL_DEPTH_TEST);
         glDisable(GL_CULL_FACE);
@@ -280,6 +282,9 @@ void Window::Create(
 
     glEnable(GL_PROGRAM_POINT_SIZE);
     glfwSwapInterval(0);
+
+    glCullFace(GL_BACK);
+    glFrontFace(GL_CCW);
 
     // init input devices
     Mouse::init(m_Handle);
@@ -343,7 +348,8 @@ void Window::SetTitle(const std::string& title) {
 void Window::SetMouseCaptured(bool captured) {
     assert(m_Handle && "window not created yet");
 
-    glfwSetInputMode(m_Handle, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+    m_MouseCaptured = captured;
+    applyCursorMode();
 
     if (glfwRawMouseMotionSupported()) {
         glfwSetInputMode(m_Handle, GLFW_RAW_MOUSE_MOTION, captured ? GLFW_TRUE : GLFW_FALSE);
@@ -354,7 +360,7 @@ void Window::SetMouseCaptured(bool captured) {
 
 bool Window::IsMouseCaptured() const {
     assert(m_Handle && "window not created yet");
-    return glfwGetInputMode(m_Handle, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
+    return m_MouseCaptured;
 }
 
 void Window::SetOpacity(float opacity) {
@@ -380,9 +386,15 @@ void Window::RequestAttention() {
 void Window::SetMouseVisible(bool visible) {
     assert(m_Handle && "window not created yet");
 
+    m_MouseVisible = visible;
+    applyCursorMode();
+}
+
+void Window::applyCursorMode() {
     glfwSetInputMode(
         m_Handle, GLFW_CURSOR,
-        visible ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_HIDDEN
+        m_MouseCaptured ? GLFW_CURSOR_DISABLED :
+        m_MouseVisible ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_HIDDEN
     );
 }
 

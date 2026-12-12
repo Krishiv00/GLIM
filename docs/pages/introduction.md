@@ -25,7 +25,7 @@ int main() {
 | Get a project compiling and linking | [Installation and linking](installation.md) |
 | Understand the main loop step by step | [Your first window](first-window.md) |
 | Learn the conventions every class follows | [Core concepts](concepts.md) |
-| Start from working code | [Copy-paste boilerplate](bp-window.md): [empty window](bp-window.md), [2D triangle](bp-2d.md), [3D scene with a free-fly camera and a cube](bp-3d.md) |
+| Start from working code | [Copy-paste boilerplate](bp-window.md): [empty window](bp-window.md), [2D triangle](bp-2d.md), [3D scene with a free-fly camera and a cube](bp-3d.md), [ripple field](bp-ripple.md) |
 | Look up a class | The **System**, **Graphics** and **Extras** sections in the sidebar |
 | Use a raw OpenGL feature GLIM doesn't wrap | [Using raw OpenGL](raw-opengl.md) |
 | Port SFML code | [Coming from SFML](from-sfml.md) |

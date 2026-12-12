@@ -36,9 +36,11 @@ Creation throws `std::runtime_error("failed to create window")` if no OpenGL 4.6
 | `gl::Mode` | OpenGL setup |
 |---|---|
 | `Mode2D` | Depth test off, face culling off |
-| `Mode3D` | Depth test on, back-face culling on (counter-clockwise = front), cursor hidden |
+| `Mode3D` | Depth test on, back-face culling on (counter-clockwise = front) |
 
 Both modes enable alpha blending and `GL_PROGRAM_POINT_SIZE`. The mode is applied once, at creation. Everything it sets can be changed afterwards with raw OpenGL.
+
+Neither mode touches the mouse cursor. It stays visible until you call `SetMouseVisible(false)` or `SetMouseCaptured(true)`.
 
 ## Style and state
 
@@ -128,10 +130,12 @@ window.SetLimits(gl::Vector2u(640, 360), gl::Vector2u(0, 0));   // at least 640x
 
 | Method | Description |
 |---|---|
-| `void SetMouseVisible(bool)` | `true`: normal cursor. `false`: the cursor is **hidden** while over the window. It is not locked, it can still leave the window. |
-| `void SetMouseCaptured(bool)` | `true`: the cursor is hidden and locked to the window, and `MouseMoved` keeps reporting how far it moved (with raw, unfiltered motion where supported). `false`: back to a normal cursor. Made for mouse look. |
+| `void SetMouseVisible(bool)` | Whether the cursor is shown while over the window. `true` by default. It does not lock the cursor. |
+| `void SetMouseCaptured(bool)` | `true`: the cursor is hidden and locked to the window, and `MouseMoved` keeps reporting how far it moved (with raw, unfiltered motion where supported). `false`: releases it. Made for mouse look. |
 | `bool IsMouseCaptured() const` | Whether the cursor is captured |
 | `void SetKeyRepeatEnabled(bool)` | When `false`, holding a key sends one `KeyPressed` event instead of repeats. Polled `Keyboard` state is unaffected. |
+
+Visibility and capture are separate settings. A captured cursor is always hidden, and releasing it restores whatever `SetMouseVisible` was last set to.
 
 For mouse look in 3D see [Cameras](cameras.md#mouse-look).
 

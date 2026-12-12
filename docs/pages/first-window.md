@@ -17,7 +17,7 @@ The constructor takes the size in pixels, a title, and a [`Mode`](window.md#mode
 The mode only changes a few OpenGL defaults:
 
 - `gl::Mode::Mode2D`: depth test and face culling off. Draw order decides what is on top.
-- `gl::Mode::Mode3D`: depth test and back-face culling on, and the mouse cursor hidden.
+- `gl::Mode::Mode3D`: depth test and back-face culling on.
 
 Alpha blending is on in both modes.
 

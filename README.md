@@ -38,6 +38,7 @@ It covers installation, a guided first window, every class, an SFML migration ta
 | Empty window | [examples/window.cpp](examples/window.cpp) |
 | 2D triangle with a pannable camera | [examples/triangle2d.cpp](examples/triangle2d.cpp) |
 | 3D scene: free-fly camera and a spinning cube | [examples/cube3d.cpp](examples/cube3d.cpp) |
+| Ripple field: 3600 instanced cubes with click shockwaves | [examples/ripple.cpp](examples/ripple.cpp) |
 
 ## Why GLIM
 

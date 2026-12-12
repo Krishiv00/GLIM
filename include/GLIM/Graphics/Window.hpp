@@ -32,12 +32,16 @@ namespace gl {
 
         void registerEventCallbacks();
 
+        void applyCursorMode();
+
         GLFWwindow* m_Handle{nullptr};
 
         // state
         bool m_Fullscreen{false};
         bool m_Vsync{false};
         bool m_KeyRepeatEnabled{true};
+        bool m_MouseVisible{true};
+        bool m_MouseCaptured{false};
 
         // before fullscreen toggled
         Vector2u m_LastSize;

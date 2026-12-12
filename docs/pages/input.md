@@ -67,7 +67,7 @@ gl::Vector2i pos = gl::Mouse::GetPosition(window);          // pixels from the w
 gl::Mouse::SetPosition(window, gl::Vector2i(640, 360));     // move the cursor
 ```
 
-`SetPosition` also updates the reference point for `MouseMoved::Delta`, so warping the cursor to the window centre every frame does not create a fake delta. See [Cameras: mouse look](cameras.md#mouse-look).
+`SetPosition` also updates the reference point for `MouseMoved::Delta`, so warping the cursor to the window centre every frame does not create a fake delta. For mouse look, use [`SetMouseCaptured`](cameras.md#mouse-look) instead.
 
 ### Converting to world coordinates (2D)
 

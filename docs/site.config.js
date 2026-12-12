@@ -9,7 +9,7 @@ module.exports = {
 
   sections: [
     { title: "Guide", pages: [["introduction", "Introduction"], "installation", "first-window", "concepts"] },
-    { title: "Copy-paste boilerplate", pages: [["bp-window", "Empty window"], ["bp-2d", "2D triangle"], ["bp-3d", "3D scene with a cube"]] },
+    { title: "Copy-paste boilerplate", pages: [["bp-window", "Empty window"], ["bp-2d", "2D triangle"], ["bp-3d", "3D scene with a cube"], ["bp-ripple", "Ripple field"]] },
     { title: "System", pages: ["window", "events", "input", "math", "time"] },
     { title: "Graphics", pages: ["shader", "vertex-array", "cameras", "textures", "render-target", "ssbo-compute"] },
     { title: "Extras", pages: ["shapes", "audio", "widgets"] },
