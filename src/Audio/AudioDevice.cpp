@@ -5,6 +5,8 @@
 
 using namespace gl;
 
+AudioDevice* AudioDevice::s_Instance = nullptr;
+
 std::string AudioDevice::defaultDeviceName() {
     const char* devices = alcGetString(nullptr, ALC_ALL_DEVICES_SPECIFIER);
     if (devices && *devices) return std::string(devices);

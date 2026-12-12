@@ -9,20 +9,18 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var docEl = $("doc"), sidebar = $("sidebar"), tocEl = $("toc"), pager = $("pager");
-  var cache = {};   // slug -> markdown text
+  var cache = {};
   var tocObserver = null;
 
-  // ---------- sidebar ----------
   function buildSidebar() {
     var html = "";
     cfg.sections.forEach(function (s) {
       html += "<h4>" + s.title + "</h4>";
-      s.pages.forEach(function (p) { html += '<a href="#/' + p[0] + '" data-slug="' + p[0] + '">' + p[1] + "</a>"; });
+      s.pages.forEach(function (p) { html += '<a href="#' + p[0] + '" data-slug="' + p[0] + '">' + p[1] + "</a>"; });
     });
     sidebar.innerHTML = html;
   }
 
-  // ---------- helpers ----------
   function slugify(text) {
     return text.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
   }
@@ -36,15 +34,14 @@
   }
 
   function parseRoute() {
-    var parts = location.hash.replace(/^#\/?/, "").split("/");
+    var parts = location.hash.replace(/^#/, "").split("/");
     return { slug: parts[0] || "introduction", anchor: parts[1] || "" };
   }
 
-  // ---------- rendering ----------
   function render(slug, anchor) {
     var page = bySlug[slug];
     if (!page) {
-      docEl.innerHTML = "<h1>Page not found</h1><p>There is no page called <code>" + slug.replace(/[<>&]/g, "") + '</code>. Pick one from the sidebar or go to the <a href="#/introduction">introduction</a>.</p>';
+      docEl.innerHTML = "<h1>Page not found</h1><p>There is no page called <code>" + slug.replace(/[<>&]/g, "") + '</code>. Pick one from the sidebar or go to the <a href="#introduction">introduction</a>.</p>';
       tocEl.innerHTML = ""; pager.innerHTML = "";
       return;
     }
@@ -72,7 +69,6 @@
   }
 
   function postProcess(slug) {
-    // headings: ids and anchor links
     var used = {};
     docEl.querySelectorAll("h1, h2, h3, h4").forEach(function (h) {
       var id = slugify(h.textContent) || "section";
@@ -80,22 +76,21 @@
       h.id = id;
       if (h.tagName !== "H1") {
         var a = document.createElement("a");
-        a.className = "anchor"; a.href = "#/" + slug + "/" + id; a.textContent = "#";
+        a.className = "anchor"; a.href = "#" + slug + "/" + id; a.textContent = "#";
         a.setAttribute("aria-label", "Link to this section");
         h.appendChild(a);
       }
     });
 
-    // links between pages: foo.md#bar -> #/foo/bar
     docEl.querySelectorAll("a[href]").forEach(function (a) {
+      if (a.classList.contains("anchor")) return;
       var href = a.getAttribute("href");
       var m = href.match(/^(?:\.\/)?([\w-]+)\.md(?:#([\w-]+))?$/);
-      if (m) a.setAttribute("href", "#/" + m[1] + (m[2] ? "/" + m[2] : ""));
+      if (m) a.setAttribute("href", "#" + m[1] + (m[2] ? "/" + m[2] : ""));
       else if (/^https?:/.test(href)) { a.target = "_blank"; a.rel = "noopener"; }
-      else if (href.charAt(0) === "#" && href.charAt(1) !== "/") a.setAttribute("href", "#/" + slug + "/" + href.slice(1));
+      else if (href.charAt(0) === "#") a.setAttribute("href", "#" + slug + "/" + href.slice(1));
     });
 
-    // callouts from GitHub-style alerts:  > [!NOTE]
     docEl.querySelectorAll("blockquote").forEach(function (bq) {
       var p = bq.querySelector("p");
       var m = p && p.innerHTML.match(/^\s*\[!(NOTE|TIP|WARNING|IMPORTANT|CAUTION)\]\s*(?:<br\s*\/?>)?\s*/i);
@@ -113,13 +108,11 @@
       bq.replaceWith(box);
     });
 
-    // tables scroll inside their own box
     docEl.querySelectorAll("table").forEach(function (t) {
       var w = document.createElement("div"); w.className = "table-wrap";
       t.replaceWith(w); w.appendChild(t);
     });
 
-    // code blocks: highlight + copy button
     docEl.querySelectorAll("pre").forEach(function (pre) {
       var code = pre.querySelector("code");
       if (!code) return;
@@ -154,8 +147,8 @@
 
   function buildPager(page) {
     var prev = pages[page.index - 1], next = pages[page.index + 1], html = "";
-    html += prev ? '<a class="prev" href="#/' + prev.slug + '"><small>Previous</small>' + prev.title + "</a>" : "<span></span>";
-    html += next ? '<a class="next" href="#/' + next.slug + '"><small>Next</small>' + next.title + "</a>" : "<span></span>";
+    html += prev ? '<a class="prev" href="#' + prev.slug + '"><small>Previous</small>' + prev.title + "</a>" : "<span></span>";
+    html += next ? '<a class="next" href="#' + next.slug + '"><small>Next</small>' + next.title + "</a>" : "<span></span>";
     pager.innerHTML = html;
   }
 
@@ -166,7 +159,7 @@
     var slug = parseRoute().slug, html = "<b>On this page</b>";
     heads.forEach(function (h) {
       var text = h.textContent.replace(/#$/, "");
-      html += '<a class="' + (h.tagName === "H3" ? "sub" : "") + '" href="#/' + slug + "/" + h.id + '" data-id="' + h.id + '">' + text + "</a>";
+      html += '<a class="' + (h.tagName === "H3" ? "sub" : "") + '" href="#' + slug + "/" + h.id + '" data-id="' + h.id + '">' + text + "</a>";
     });
     tocEl.innerHTML = html;
 
@@ -180,13 +173,12 @@
     heads.forEach(function (h) { tocObserver.observe(h); });
   }
 
-  // ---------- routing ----------
   var lastSlug = null;
   function route() {
+    if (!location.hash || location.hash === "#") history.replaceState(null, "", "#introduction");
     var r = parseRoute();
     closeMenu();
     if (r.slug === lastSlug && docEl.children.length) {
-      // same page, only the anchor changed
       var t = r.anchor && document.getElementById(r.anchor);
       if (t) t.scrollIntoView();
       return;
@@ -195,7 +187,6 @@
     render(r.slug, r.anchor);
   }
 
-  // ---------- mobile menu ----------
   function closeMenu() { document.body.classList.remove("menu-open"); $("scrim").hidden = true; }
   $("menu-btn").addEventListener("click", function () {
     var open = document.body.classList.toggle("menu-open");
@@ -203,7 +194,6 @@
   });
   $("scrim").addEventListener("click", closeMenu);
 
-  // ---------- theme ----------
   $("theme-btn").addEventListener("click", function () {
     var root = document.documentElement;
     var current = root.getAttribute("data-theme") ||
@@ -215,7 +205,6 @@
 
   $("repo-link").href = cfg.repo;
 
-  // ---------- search ----------
   var searchInput = $("search"), results = $("search-results"), index = null, indexing = null;
 
   function buildIndex() {
@@ -259,7 +248,7 @@
         var s = r.s, pos = s.text.toLowerCase().indexOf(words[0]);
         var start = Math.max(0, pos - 40);
         var snippet = s.text.slice(start, start + 110);
-        var href = "#/" + s.page.slug + (s.id ? "/" + s.id : "");
+        var href = "#" + s.page.slug + (s.id ? "/" + s.id : "");
         html += '<a href="' + href + '"><b>' + escapeHtml(s.page.title) + (s.id ? " / " + escapeHtml(s.heading) : "") +
           "</b><small>" + escapeHtml(snippet) + "</small></a>";
       });
@@ -280,7 +269,6 @@
     if (e.key === "/" && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
   });
 
-  // ---------- start ----------
   buildSidebar();
   window.addEventListener("hashchange", route);
   route();

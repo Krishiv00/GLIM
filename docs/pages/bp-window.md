@@ -43,12 +43,13 @@ int main() {
 
 ## Build and run
 
-See [Installation and linking](installation.md) for the full flags. With MinGW:
+See [Installation and linking](installation.md) for the full flags. After running `make` in the GLIM folder, with MinGW:
 
 ```bash
-g++ -std=c++20 examples/window.cpp -o window.exe -Iinclude -Ithird_party/include -Lbuild -Lthird_party/lib \
-    -lglim -lopengl32 -lglew32 -lgdi32 -lglfw3 -lOpenAL32
+g++ -std=c++20 examples/window.cpp -o window.exe -IC:/GLIM/include -LC:/GLIM/lib -lglim-graphics -lglim-system
 ```
+
+(Adjust `C:/GLIM` to where GLIM is, and keep `C:/GLIM/bin` on your `PATH` so the DLLs are found when you run it.)
 
 ## What each part does
 

@@ -45,7 +45,7 @@ The full-screen triangle vertex shader is on the [VertexArray page](vertex-array
 ## Copying straight to the window
 
 ```cpp
-target.BlitToWindow();   // copies the whole target to the bottom-left of the window, 1:1
+target.Blit();   // copies the whole target to the bottom-left of the window, 1:1
 ```
 
 The copy is pixel for pixel, with no scaling.
@@ -65,7 +65,7 @@ A `RenderTarget` has a fixed size. Call `Create` again to change it.
 | `void BindTexture(unsigned int unit) const` | Make the target readable on a texture unit |
 | `void GenerateMipmaps() const` | Fill the mip chain (only if created with mipmaps) |
 | `void Clear(glm::vec4 color = glm::vec4(0.f)) const` | Clear the color attachment, and the depth buffer if there is one |
-| `void BlitToWindow() const` | Copy the target to the window, bottom-left origin |
+| `void Blit() const` | Copy the target to the window, bottom-left origin |
 | `unsigned int GetId() const` | The color texture object |
 | `unsigned int GetWidth() const` / `GetHeight() const` | |
 

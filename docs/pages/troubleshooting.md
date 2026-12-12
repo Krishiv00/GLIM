@@ -70,12 +70,18 @@ Every `Append` argument contributes its own bytes. `Append(1, 0, 0)` writes **in
 
 | Error | Cause |
 |---|---|
-| `undefined reference to gl::...` | `-lglim` missing, or placed **after** its dependencies on the command line |
+| `make`: `CMake was not found` | Install [CMake](https://cmake.org) 3.18+ and open a new terminal so it is on `PATH`. |
+| `make`: `... is a MinGW build with win32 threads` | Use a MinGW-w64 with **posix** threads (the winlibs.com and MSYS2 builds have it). `std::thread` doesn't exist in the win32-threads flavour. |
+| `make`: download or hash error | The dependency downloads need internet on the first run. If the hash is rejected, the file at that URL changed: see the version and hash lines at the top of `scripts/deps.cmake`. If an antivirus or proxy blocks the download, fetch the archives in a browser and put them in `third_party/downloads/` as `glfw-3.4.zip`, `glew-2.2.0.tgz`, `glm-1.0.1.zip` and `openal-soft-1.24.3.tar.bz2`. `make` uses them when the hash matches. |
+| `undefined reference to gl::...` | The library for that module is missing from your link line (`-lglim-system` for vectors, input, clipboard; `-lglim-graphics` for the window; `-lglim-audio`; `-lglim-widgets`). |
+| `undefined reference to glfw...`, `glew...` or `al...` | You are not linking any GLIM library that contains them: GLFW and GLEW live in `graphics`, OpenAL in `audio`. Don't link them separately. |
+| `undefined reference to glViewport`, `glEnable`, `glBlendFunc`, ... | Your code calls OpenGL directly in a dev (DLL) build. Add `-lopengl32` after the GLIM libraries. |
 | `multiple definition of stbi_...` or `mp3dec_...` | You defined `STB_IMAGE_IMPLEMENTATION` or `MINIMP3_IMPLEMENTATION` yourself. GLIM's sources already do. |
-| `cannot find GL/glew.h`, `STB/stb_image.h` or `MMP3/minimp3_ex.h` | Include path missing. `STB` and `MMP3` are folder names. See [Installation](installation.md#dependencies). |
-| `undefined reference to glewInit` (static GLEW) | Define `GLEW_STATIC` and link the static GLEW library, or link the dynamic one |
-| Errors about `requires`, concepts or designated initializers | Compile with `-std=c++20` |
-| `undefined reference to glfwGetWindowTitle` | GLFW older than 3.4. Update GLFW. |
+| `multiple definition of glfw...`, `glew...` or `al...` | You also link your own GLFW, GLEW or OpenAL. Remove it; GLIM carries its own copy. |
+| `cannot find GL/glew.h`, `GLFW/glfw3.h`, `glm/glm.hpp`, `AL/al.h`, `STB/stb_image.h` or `MMP3/minimp3_ex.h` | `-IGLIM/include` is missing, or you haven't run `make` in the GLIM folder yet (that is what creates those folders). |
+| The program exits at once or says a DLL is missing (`glim-graphics.dll`, ...) | A dev (DLL) build needs `GLIM/bin` on `PATH`. Or build with the static libraries (`-static -lglim-...-s`). |
+| `libstdc++-6.dll` or `libwinpthread-1.dll` missing | Your MinGW `bin` folder isn't on `PATH`. Or link statically with `-static`. |
+| Errors about `requires`, concepts or designated initializers | Compile with `-std=c++20` or newer |
 
 ## Audio problems
 

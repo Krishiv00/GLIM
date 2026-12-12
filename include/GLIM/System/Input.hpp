@@ -152,7 +152,7 @@ namespace gl {
 
     private:
         static constexpr int KEY_COUNT = GLFW_KEY_LAST + 1;
-        static inline bool s_States[KEY_COUNT]{};
+        static bool s_States[KEY_COUNT];
 
     public:
         [[nodiscard]]
@@ -182,9 +182,9 @@ namespace gl {
         }
 
         static constexpr int BUTTON_COUNT = GLFW_MOUSE_BUTTON_LAST - GLFW_MOUSE_BUTTON_LEFT + 1;
-        static inline bool s_States[BUTTON_COUNT]{};
+        static bool s_States[BUTTON_COUNT];
 
-        static inline Vector2i s_LastPosition;
+        static Vector2i s_LastPosition;
 
     public:
         static inline bool IsButtonPressed(Button button) {

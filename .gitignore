@@ -4,6 +4,7 @@
 build/
 lib/
 bin/
+third_party/
 
 include/GL/
 include/GLFW/

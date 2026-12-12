@@ -5,18 +5,17 @@
 #include "glm/glm.hpp"
 
 namespace gl {
-    // a texture that can be drawn into, for passes that another pass then reads from
     class RenderTarget final {
     public:
         enum class Format {
-            RGBA8, // colours
-            RG16F  // two channels that can go past 1, so blended draws can add up
+            RGBA8,
+            RG16F
         };
 
     private:
         // the viewport from before Bind, put back by Unbind
-        static inline GLint s_SavedViewport[4]{0, 0, 0, 0};
-        static inline bool s_Active{false};
+        static GLint s_SavedViewport[4];
+        static bool s_Active;
 
         unsigned int m_Framebuffer{0u};
         unsigned int m_Texture{0u};
@@ -62,29 +61,22 @@ namespace gl {
             return *this;
         }
 
-        // makes the texture, what was in an old one is gone
-        // with mipmaps the texture also has all its smaller sizes for the shader to read, GenerateMipmaps fills them
         [[nodiscard]]
         bool Create(unsigned int width, unsigned int height, Format format, bool mipmaps = false, bool depth = false);
 
         void Release();
 
-        // everything is drawn into the target until Unbind, the viewport is set to its size
         void Bind() const;
 
-        // draws into the window again and puts the viewport back to what it was before Bind
         static void Unbind();
 
-        // lets shaders read the texture on the given texture unit
         void BindTexture(unsigned int unit) const;
 
         void GenerateMipmaps() const;
 
-        // clears the depth buffer too when the target has one
         void Clear(glm::vec4 color = glm::vec4(0.f)) const;
 
-        // copies the whole target into the bottom left corner of the window, the sizes have to match to fill it
-        void BlitToWindow() const;
+        void Blit() const;
 
         [[nodiscard]]
         inline unsigned int GetId() const noexcept {

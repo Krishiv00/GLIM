@@ -4,7 +4,7 @@ GLIM is a convenience layer, not an environment you have to work inside. It wrap
 
 ## What you already have
 
-Including `GLIM/Graphics.hpp` pulls in `GL/glew.h`, `GLFW/glfw3.h` and GLM, so every OpenGL 4.6 function and every GLFW function is available with no extra setup. GLIM's objects expose their raw handles:
+Including `GLIM/Graphics.hpp` pulls in `GL/glew.h`, `GLFW/glfw3.h` and GLM, so every OpenGL 4.6 function and every GLFW function is available. GLIM's objects expose their raw handles:
 
 | GLIM object | Raw handle |
 |---|---|
@@ -23,6 +23,9 @@ glUniform4f(glGetUniformLocation(shader.GetId(), "u_Color"), 1.f, 0.f, 0.f, 1.f)
 glBindTexture(GL_TEXTURE_2D, texture.GetId());
 glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8.f);
 ```
+
+> [!NOTE]
+> The old OpenGL 1.1 functions (`glViewport`, `glEnable`, `glBlendFunc`, `glClear`, ...) come from Windows' `opengl32`, not from GLIM. If you call them directly in a dev (DLL) build, add `-lopengl32` after the GLIM libraries. Static release builds already include it.
 
 ## Rules for mixing
 

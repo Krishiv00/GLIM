@@ -45,6 +45,4 @@ namespace gl {
         void registerSource(AudioSource* src);
         void unregisterSource(AudioSource* src);
     };
-
-    inline AudioDevice* AudioDevice::s_Instance = nullptr;
 }

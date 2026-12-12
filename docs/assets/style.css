@@ -83,7 +83,6 @@ a:hover {
   border-radius: 3px;
 }
 
-/* top bar */
 .topbar {
   position: sticky;
   top: 0;
@@ -206,7 +205,6 @@ mark {
   border-radius: 2px;
 }
 
-/* layout */
 .layout {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--toc-w);
@@ -303,7 +301,6 @@ mark {
   border-left-color: var(--accent);
 }
 
-/* document typography */
 .doc h1 {
   font-size: 2.1rem;
   line-height: 1.2;
@@ -534,7 +531,6 @@ mark {
   text-align: right;
 }
 
-/* syntax colors */
 .hljs-comment,
 .hljs-quote {
   color: #7a8396;
@@ -638,7 +634,6 @@ mark {
   }
 }
 
-/* responsive */
 @media (max-width: 1180px) {
   .layout {
     grid-template-columns: var(--sidebar-w) minmax(0, 1fr);

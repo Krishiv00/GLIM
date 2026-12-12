@@ -78,7 +78,7 @@ std::string gl::Clipboard::GetString() {
 
     GlobalUnlock(hMem);
     CloseClipboard();
-    
+
     return result;
 }
 

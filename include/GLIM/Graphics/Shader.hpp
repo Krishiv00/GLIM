@@ -47,7 +47,7 @@ namespace gl {
     // owns a program object, shared by all shader types
     class ShaderBase {
     private:
-        static inline unsigned int s_CurrentlyBound{0u};
+        static unsigned int s_CurrentlyBound;
 
         UniformCache m_Uniforms;
 

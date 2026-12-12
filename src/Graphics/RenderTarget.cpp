@@ -4,6 +4,9 @@
 
 using namespace gl;
 
+GLint RenderTarget::s_SavedViewport[4]{0, 0, 0, 0};
+bool RenderTarget::s_Active{false};
+
 RenderTarget::~RenderTarget() {
     Release();
 }
@@ -98,7 +101,7 @@ void RenderTarget::Clear(glm::vec4 color) const {
     }
 }
 
-void RenderTarget::BlitToWindow() const {
+void RenderTarget::Blit() const {
     const GLint width = static_cast<GLint>(m_Width);
     const GLint height = static_cast<GLint>(m_Height);
 

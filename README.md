@@ -29,7 +29,7 @@ int main() {
 
 ## Documentation
 
-**[Read the documentation](https://krishiv00.github.io/GLIM/docs/)**.
+**[Read the documentation](https://krishiv00.github.io/GLIM/)**.
 
 It covers installation, a guided first window, every class, an SFML migration table and troubleshooting, plus single-file starters you can copy:
 
@@ -50,8 +50,9 @@ It covers installation, a guided first window, every class, an SFML migration ta
 
 ## Requirements
 
-- C++20 compiler
-- A GPU and driver with OpenGL **4.6** (Windows and Linux; macOS is not supported)
-- GLEW, GLFW **3.4+**, GLM, stb_image, minimp3 and OpenAL
+- Windows with a MinGW-w64 C++20 compiler (posix threads), GNU make and [CMake](https://cmake.org) 3.18+
+- A GPU and driver with OpenGL **4.6** (macOS is not supported)
 
-Build and linking instructions: [Installation and linking](https://krishiv00.github.io/GLIM/docs/#/installation).
+Nothing else to install: run `make` in the GLIM folder and it downloads and builds GLFW, GLEW, GLM, stb_image, minimp3 and OpenAL into GLIM's own libraries. Then link only `-lglim-graphics -lglim-system` (and `audio` / `widgets` if you use them).
+
+Build and linking instructions: [Installation and linking](https://krishiv00.github.io/GLIM/#installation).

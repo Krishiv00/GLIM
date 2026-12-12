@@ -9,6 +9,8 @@
 
 using namespace gl;
 
+unsigned int ShaderBase::s_CurrentlyBound{0u};
+
 static std::string ReadFile(const std::filesystem::path& filepath) {
     std::ifstream file(filepath, std::ios::in);
 
