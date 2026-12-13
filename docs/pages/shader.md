@@ -105,7 +105,7 @@ vertices.Draw();
 | `SetUniform<glm::vec4>("u", v)` / `SetUniform<gl::Color>("u", c)` | `vec4` |
 | `SetUniform<glm::mat3>("u", m)` | `mat3` |
 | `SetUniform<glm::mat4>("u", m)` | `mat4` |
-| `SetUniform("u", camera)` | `mat4`, the camera's view-projection matrix (`Shader` only) |
+| `SetUniform("u", camera)` | `mat4`, the camera's view-projection matrix |
 
 ```cpp
 shader.SetUniform<float>("u_Time", clock.GetElapsedTime());

@@ -87,7 +87,7 @@ gl::Barrier(gl::BarrierType::Storage);                  // make the writes visib
 
 Because `DispatchThreads` rounds up, the last group can contain extra threads. Always bounds-check `gl_GlobalInvocationID` in the shader, as the example does.
 
-Other members: `ComputeShader()`, `explicit ComputeShader(std::string_view source)`, `bool LoadFromSource(source)` and `bool LoadFromFile(path)` (both `[[nodiscard]]`, same error reporting as [Shader](shader.md#errors-and-reloading)), `Use()`, `SetUniform<T>(name, args...)` (same types as `Shader`), `GetId()`.
+Other members: `ComputeShader()`, `explicit ComputeShader(std::string_view source)`, `bool LoadFromSource(source)` and `bool LoadFromFile(path)` (both `[[nodiscard]]`, same error reporting as [Shader](shader.md#errors-and-reloading)), `Use()`, `SetUniform<T>(name, args...)` (same types as `Shader`, including a camera: `SetUniform("u_Camera", camera)`), `GetId()`.
 
 `Dispatch` and `SetUniform` bind the program themselves.
 

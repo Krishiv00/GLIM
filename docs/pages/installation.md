@@ -69,8 +69,6 @@ Add `-lglim-audio` / `-lglim-audio-s` for sound and `-lglim-widgets` / `-lglim-w
 
 If your own code calls OpenGL functions directly (`glViewport`, `glEnable`, `glBlendFunc`, ...), add `-lopengl32` after the GLIM libraries in a dev (DLL) build. Those older OpenGL functions come from Windows, not from GLIM. Everything newer goes through GLEW, which is already inside `graphics`.
 
-A ready-made project Makefile with a dev build, a release build and asset copying is in [`templates/Makefile`](../../templates/Makefile). Set `GLIM_DIR` and `GLIM_MODULES` at the top and it is done.
-
 In your own code you always include with the `GLIM/` prefix:
 
 ```cpp

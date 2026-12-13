@@ -94,6 +94,10 @@ namespace gl {
             UniformTraits<T, sizeof...(Args)>::Set(location, args...);
         }
 
+        inline void SetUniform(std::string_view name, const Camera& camera) const {
+            SetUniform<glm::mat4>(name, camera.GetVP());
+        }
+
         void Use() const;
 
         static inline void InvalidateBinding() noexcept {
@@ -110,12 +114,6 @@ namespace gl {
     public:
         Shader() = default;
         Shader(std::string_view vertSource, std::string_view fragSource);
-
-        using ShaderBase::SetUniform;
-
-        inline void SetUniform(std::string_view name, const Camera& camera) const {
-            SetUniform<glm::mat4>(name, camera.GetVP());
-        }
 
         [[nodiscard]]
         bool LoadFromFile(const std::filesystem::path& vertFilepath, const std::filesystem::path& fragFilepath);
