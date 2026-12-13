@@ -1,14 +1,17 @@
+#include <algorithm>
+#include <cctype>
+
 #include "GLIM/Widgets/Textbox.hpp"
 
 using namespace gl::Widgets;
 
 [[nodiscard]]
-inline bool IsWordChar(char c) noexcept {
+static bool IsWordChar(char c) noexcept {
     return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
 }
 
 [[nodiscard]]
-constexpr inline char GetOpening(char c) noexcept {
+static constexpr char GetOpening(char c) noexcept {
     if (c == '}') return '{';
     else if (c == ')') return '(';
     else if (c == ']') return '[';
@@ -16,7 +19,7 @@ constexpr inline char GetOpening(char c) noexcept {
 }
 
 [[nodiscard]]
-constexpr inline char GetClosing(char c) noexcept {
+static constexpr char GetClosing(char c) noexcept {
     if (c == '{') return '}';
     else if (c == '(') return ')';
     else if (c == '[') return ']';
@@ -24,12 +27,12 @@ constexpr inline char GetClosing(char c) noexcept {
 }
 
 [[nodiscard]]
-constexpr inline bool IsOpeningChar(char c) noexcept {
+static constexpr bool IsOpeningChar(char c) noexcept {
     return c == '{' || c == '(' || c == '[' || c == '"' || c == '\'';
 }
 
 [[nodiscard]]
-constexpr inline bool IsClosingChar(char c) noexcept {
+static constexpr bool IsClosingChar(char c) noexcept {
     return c == '}' || c == ')' || c == ']' || c == '"' || c == '\'';
 }
 
@@ -184,23 +187,11 @@ void Textbox::handleKeyEvent(Keyboard::Scancode key, bool controlPressed, bool s
         m_CursorPosition = m_Buffer.size();
         if (!shiftPressed) m_SelectionAnchor = m_CursorPosition;
     }
-
-    else if (key == Keyboard::Scancode::A) {
-        if (controlPressed) {
-            // select all
-            m_CursorPosition = m_Buffer.size();
-            m_SelectionAnchor = 0;
-        }
-    }
 }
 
 void Textbox::handleTextEvent(char c) {
-    if (
-        // invalid ASCII character
-        c < 32 ||
-        // backspace (handled in HandleKeyEvent)
-        c == 127
-    ) return;
+    // control characters are handled in handleKeyEvent
+    if (c < 32 || c == 127) return;
 
     if (hasSelection()) {
         // surround selecition with parenthesis or quotes
@@ -244,10 +235,12 @@ void Textbox::handleTextEvent(char c) {
 }
 
 void Textbox::HandleEvent(const gl::Event& event) {
-    if (const auto* key = event.getIf<gl::Event::KeyPressed>()) {
+    if (const auto* key = event.GetIf<gl::Event::KeyPressed>()) {
         handleKeyEvent(key->Scancode, key->ModControl, key->ModShift);
-    } else if (const auto* text = event.getIf<gl::Event::TextEntered>()) {
-        handleTextEvent(static_cast<char>(text->Unicode));
+    } else if (const auto* text = event.GetIf<gl::Event::TextEntered>()) {
+        if (text->Unicode >= 32 && text->Unicode < 127) {
+            handleTextEvent(static_cast<char>(text->Unicode));
+        }
     }
 }
 

@@ -1,10 +1,11 @@
 #pragma once
 
-#include <string>
-#include <vector>
-#include <fstream>
-#include <thread>
 #include <atomic>
+#include <cstddef>
+#include <fstream>
+#include <string>
+#include <thread>
+#include <vector>
 
 #include "MMP3/minimp3_ex.h"
 
@@ -12,6 +13,9 @@
 
 namespace gl {
     class Music : public AudioSource {
+    protected:
+        void onDeviceChanged(const SourceSnapshot& snapshot) override;
+
     public:
         static constexpr int NUM_BUFFERS = 2;
         static constexpr std::size_t BUFFER_SIZE = 65536;
@@ -28,6 +32,8 @@ namespace gl {
         AudioHeader m_Header;
 
         std::ifstream m_File;
+        // wav sample bytes that are left to read
+        std::size_t m_DataRemaining = 0;
 
         mp3dec_t m_Mp3dec = {};
         mp3dec_ex_t m_Mp3stream = {};
@@ -37,7 +43,7 @@ namespace gl {
         ALuint m_Buffers[NUM_BUFFERS] = {};
         bool m_BuffersGenerated = false;
         bool m_Loaded = false;
-        bool m_Loop = false;
+        std::atomic<bool> m_Loop{false};
 
         std::vector<char> m_Chunk;
         std::thread m_StreamThread;
@@ -48,7 +54,7 @@ namespace gl {
         Music() : AudioSource() {}
 
         explicit Music(const std::string& path) : AudioSource() {
-            LoadFromFile(path);
+            (void)LoadFromFile(path);
         }
 
         ~Music() {
@@ -60,15 +66,14 @@ namespace gl {
         Music(const Music&) = delete;
         Music& operator=(const Music&) = delete;
 
-        void LoadFromFile(const std::string& path);
+        [[nodiscard]]
+        bool LoadFromFile(const std::string& path);
 
         void Play() override;
         void Pause() override;
         void Resume() override;
         void Stop() override;
 
-        void SetLoop(bool loop);
-
-        void onDeviceChanged(const SourceSnapshot& snapshot) override;
+        void SetLoop(bool loop) override;
     };
 }

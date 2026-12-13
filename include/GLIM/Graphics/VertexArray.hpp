@@ -1,8 +1,10 @@
 #pragma once
 
-#include <vector>
-#include <type_traits>
 #include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <type_traits>
+#include <vector>
 
 #include "GL/glew.h"
 
@@ -40,6 +42,11 @@ namespace gl {
         unsigned int m_InstanceStride{0};
 
         unsigned int m_PrimitiveType{GL_TRIANGLES};
+        unsigned int m_Usage{GL_DYNAMIC_DRAW};
+
+        mutable std::size_t m_VBOCapacity{0u};
+        mutable std::size_t m_InstanceCapacity{0u};
+        mutable std::size_t m_EBOCapacity{0u};
 
         mutable bool m_Dirty{true};
 
@@ -124,6 +131,8 @@ namespace gl {
         }
 
         void SetPrimitiveType(PrimitiveType type);
+
+        void SetUsage(BufferUsage usage);
 
         void Clear();
 

@@ -2,9 +2,9 @@
 
 Find your symptom, read the likely cause.
 
-## The window doesn't open / throws "failed to create window"
+## The window doesn't open / throws `std::runtime_error`
 
-GLIM requests an **OpenGL 4.6 core** context. This fails if your GPU or driver doesn't support 4.6 (old hardware, remote desktop, some virtual machines, macOS). Update your graphics driver first. On laptops with two GPUs, make sure the program runs on the dedicated one.
+GLIM requests an **OpenGL 4.6 core** context. It fails if the GPU or driver doesn't support 4.6 (old hardware, remote desktop, some virtual machines). Update the graphics driver. On laptops with two GPUs, run the program on the dedicated one. The exception message says whether GLFW, GLEW or window creation failed.
 
 ## Black screen
 
@@ -32,7 +32,7 @@ Work through this list:
 
 ## Shader file not found
 
-`std::runtime_error: Failed to open file: shaders/x.vert`. Paths given to `LoadFromFile` are relative to the **working directory**, not the executable. Run from the right folder or set the working directory in your IDE.
+`[SHADER ERROR] failed to open file: shaders/x.vert` and `LoadFromFile` returns `false`. Paths are relative to the **working directory**, not the executable. Run from the right folder or set the working directory in the IDE. Same for textures (`[TEXTURE ERROR]`) and audio (`[AUDIO ERROR]`).
 
 ## Crash on exit, or crash in a destructor
 
@@ -45,6 +45,10 @@ This also happens with objects stored in globals or `static` variables, which ou
 - Call `window.SetMouseCaptured(true)`. Hiding the cursor with `SetMouseVisible(false)` does not lock it, so it can leave the window.
 - Only rotate the camera while `window.IsMouseCaptured()` is `true`.
 - Don't also move the cursor with `gl::Mouse::SetPosition` while it is captured. It isn't needed. See [Cameras: mouse look](cameras.md#mouse-look).
+
+## The window won't close
+
+`window.CaptureCloseEvent(true)` is on, so the close button only sends `Event::Closed`. Handle it and call `window.Close()`. See [Window](window.md#closing).
 
 ## Keys feel stuck or stale
 
@@ -85,10 +89,6 @@ Every `Append` argument contributes its own bytes. `Append(1, 0, 0)` writes **in
 
 ## Audio problems
 
-- `AudioDevice: no instance exists` or `only one instance allowed`: create exactly one `gl::AudioDevice`, before any `Sound` / `Music`.
-- No sound but no error: check `SetVolume`, the system output device, and that the file is PCM WAV or MP3.
-- `Sound: unsupported format`: compressed WAV variants (ADPCM, float) are not supported. Re-export as 16-bit PCM.
-
-## Clipboard returns nothing on Linux
-
-`gl::Clipboard` calls `xclip` or `xsel`. Install one of them.
+- `AudioDevice: no instance exists` or `only one instance allowed` (`std::runtime_error`): create exactly one `gl::AudioDevice`, before any `Sound` / `Music`.
+- No sound and no error: check `SetVolume`, the system output device, and that the file is PCM WAV or MP3. A `Sound(path)` / `Music(path)` constructor ignores load failures, look for `[AUDIO ERROR]` on `std::cerr`.
+- `[AUDIO ERROR] ... only PCM wav files are supported`: ADPCM and float WAV aren't supported. Re-export as 16-bit PCM.

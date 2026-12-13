@@ -1,6 +1,8 @@
-#include <stdexcept>
+#include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <stdexcept>
 #include <vector>
 
 #include "MMP3/minimp3_ex.h"
@@ -27,14 +29,14 @@ AudioSource::AudioFormat AudioSource::detectFormat(const std::string& path) {
 }
 
 AudioSource::AudioHeader AudioSource::parseWAVHeader(std::ifstream& file, const std::string& path) {
-    const auto read16 = [&]() -> int16_t {
-        int16_t v = 0;
+    const auto read16 = [&]() -> uint16_t {
+        uint16_t v = 0;
         file.read(reinterpret_cast<char*>(&v), 2);
         return v;
         };
 
-    const auto read32 = [&]() -> int32_t {
-        int32_t v = 0;
+    const auto read32 = [&]() -> uint32_t {
+        uint32_t v = 0;
         file.read(reinterpret_cast<char*>(&v), 4);
         return v;
         };
@@ -53,31 +55,55 @@ AudioSource::AudioHeader AudioSource::parseWAVHeader(std::ifstream& file, const 
         throw std::runtime_error("Audio: not a WAVE file: \"" + path + "\"");
     }
 
-    int16_t channels = 0;
-    int16_t bitsPerSample = 0;
+    uint16_t formatTag = 0;
+    uint16_t channels = 0;
+    uint16_t bitsPerSample = 0;
+    bool hasData = false;
 
     AudioHeader out;
 
     while (file.read(tag, 4)) {
-        int32_t chunkSize = read32();
+        const uint32_t chunkSize = read32();
 
         if (std::strncmp(tag, "fmt ", 4) == 0) {
-            read16();
+            if (chunkSize < 16u) {
+                throw std::runtime_error("Audio: malformed fmt chunk in \"" + path + "\"");
+            }
+
+            formatTag = read16();
             channels = read16();
-            out.SampleRate = read32();
-            file.ignore(6);
+            out.SampleRate = static_cast<int>(read32());
+            file.ignore(6); // byte rate and block align
             bitsPerSample = read16();
-            file.ignore(chunkSize - 16);
+
+            file.ignore(static_cast<std::streamsize>(chunkSize - 16u) + (chunkSize & 1u));
         } else if (std::strncmp(tag, "data", 4) == 0) {
-            out.DataOffset = file.tellg();
+            const std::streampos dataStart = file.tellg();
+
+            file.seekg(0, std::ios::end);
+            const std::streamoff available = file.tellg() - dataStart;
+            file.seekg(dataStart);
+
+            out.DataOffset = dataStart;
+            out.DataSize = static_cast<std::size_t>(std::min<std::streamoff>(chunkSize, available));
+            hasData = true;
+
             break;
         } else {
-            file.ignore(chunkSize);
+            file.ignore(static_cast<std::streamsize>(chunkSize) + (chunkSize & 1u));
         }
     }
 
     if (channels == 0) {
         throw std::runtime_error("Audio: missing fmt chunk in \"" + path + "\"");
+    }
+
+    if (!hasData) {
+        throw std::runtime_error("Audio: missing data chunk in \"" + path + "\"");
+    }
+
+    if (formatTag != 1u && formatTag != 0xFFFEu) {
+        throw std::runtime_error("Audio: only PCM wav files are supported: \"" + path + "\"");
     }
 
     out.Channels = channels;
@@ -87,6 +113,8 @@ AudioSource::AudioHeader AudioSource::parseWAVHeader(std::ifstream& file, const 
     else if (channels == 2 && bitsPerSample == 8)  out.AlFormat = AL_FORMAT_STEREO8;
     else if (channels == 2 && bitsPerSample == 16) out.AlFormat = AL_FORMAT_STEREO16;
     else throw std::runtime_error("Audio: unsupported WAV channel/bit config");
+
+    out.BytesPerFrame = channels * (bitsPerSample / 8);
 
     return out;
 }
@@ -106,7 +134,7 @@ AudioSource::MP3PCM AudioSource::decodeMP3(const std::string& path) {
     out.Header.AlFormat = info.channels == 1 ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16;
     out.Samples.assign(info.buffer, info.buffer + info.samples);
 
-    free(info.buffer);
+    std::free(info.buffer);
 
     return out;
 }
@@ -170,11 +198,11 @@ void AudioSource::Stop() {
 }
 
 void AudioSource::SetVolume(float v) {
-    alSourcef(m_Source, AL_GAIN, v);
+    alSourcef(m_Source, AL_GAIN, std::max(v, 0.f));
 }
 
 void AudioSource::SetPitch(float p) {
-    alSourcef(m_Source, AL_PITCH, p);
+    alSourcef(m_Source, AL_PITCH, std::max(p, 0.01f));
 }
 
 void AudioSource::SetLoop(bool loop) {

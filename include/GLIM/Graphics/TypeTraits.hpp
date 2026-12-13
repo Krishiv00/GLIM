@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+
 #include "GL/glew.h"
 #include "glm/glm.hpp"
 #include "glm/gtc/type_ptr.hpp"
@@ -27,6 +29,26 @@ namespace gl {
     template<>
     struct TypeTraits<unsigned char> {
         static constexpr inline const unsigned int Type = GL_UNSIGNED_BYTE;
+    };
+
+    template<>
+    struct TypeTraits<signed char> {
+        static constexpr inline const unsigned int Type = GL_BYTE;
+    };
+
+    template<>
+    struct TypeTraits<unsigned short> {
+        static constexpr inline const unsigned int Type = GL_UNSIGNED_SHORT;
+    };
+
+    template<>
+    struct TypeTraits<short> {
+        static constexpr inline const unsigned int Type = GL_SHORT;
+    };
+
+    template<>
+    struct TypeTraits<int> {
+        static constexpr inline const unsigned int Type = GL_INT;
     };
 
 #pragma region Uniforms
@@ -190,6 +212,14 @@ namespace gl {
         Triangles = GL_TRIANGLES,
         TriangleStrip = GL_TRIANGLE_STRIP,
         TriangleFan = GL_TRIANGLE_FAN
+    };
+
+#pragma region Buffers
+
+    enum class BufferUsage {
+        Static = GL_STATIC_DRAW,
+        Dynamic = GL_DYNAMIC_DRAW,
+        Stream = GL_STREAM_DRAW
     };
 
 #pragma region Barriers

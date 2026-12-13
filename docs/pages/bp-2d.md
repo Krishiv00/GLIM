@@ -59,14 +59,14 @@ int main() {
 
     while (window.IsOpen()) {
         while (const std::optional<gl::Event> event = window.PollEvents()) {
-            if (const auto* key = event->getIf<gl::Event::KeyPressed>()) {
+            if (const auto* key = event->GetIf<gl::Event::KeyPressed>()) {
                 if (key->Scancode == gl::Keyboard::Scancode::Escape) {
                     window.Close();
                 }
             }
 
             // keep the visible area in sync with the window size
-            if (const auto* resized = event->getIf<gl::Event::Resized>()) {
+            if (const auto* resized = event->GetIf<gl::Event::Resized>()) {
                 camera.SetSize(gl::Vector2f(resized->Size));
             }
         }

@@ -1,3 +1,8 @@
+#include <algorithm>
+#include <exception>
+#include <iostream>
+#include <stdexcept>
+
 #include "GLIM/Audio/Music.hpp"
 
 using namespace gl;
@@ -6,6 +11,7 @@ void Music::rewindStream() {
     if (m_Format == AudioFormat::WAV) {
         m_File.clear();
         m_File.seekg(m_Header.DataOffset);
+        m_DataRemaining = m_Header.DataSize;
     } else {
         mp3dec_ex_seek(&m_Mp3stream, 0);
     }
@@ -18,17 +24,20 @@ void Music::seekToSeconds(float seconds) {
     }
 
     if (m_Format == AudioFormat::WAV) {
-        const int bytesPerSec = m_Header.SampleRate * m_Header.Channels * 2;
+        const double bytesPerSec = static_cast<double>(m_Header.SampleRate) * m_Header.BytesPerFrame;
 
-        const std::streamoff offset = static_cast<std::streamoff>(
-            seconds * static_cast<float>(bytesPerSec)
-        );
+        std::size_t offset = static_cast<std::size_t>(static_cast<double>(seconds) * bytesPerSec);
+        offset = std::min(offset, m_Header.DataSize);
+
+        // whole frames only
+        offset -= offset % static_cast<std::size_t>(m_Header.BytesPerFrame);
 
         m_File.clear();
-        m_File.seekg(m_Header.DataOffset + offset);
+        m_File.seekg(m_Header.DataOffset + static_cast<std::streamoff>(offset));
+        m_DataRemaining = m_Header.DataSize - offset;
     } else {
         const uint64_t sample = static_cast<uint64_t>(
-            seconds * static_cast<float>(m_Header.SampleRate)
+            static_cast<double>(seconds) * m_Header.SampleRate * m_Header.Channels
         );
 
         mp3dec_ex_seek(&m_Mp3stream, sample);
@@ -51,11 +60,18 @@ void Music::startStream() {
 
 bool Music::fillBuffer(ALuint buffer) {
     if (m_Format == AudioFormat::WAV) {
-        m_Chunk.resize(BUFFER_SIZE);
-        m_File.read(m_Chunk.data(), static_cast<std::streamsize>(BUFFER_SIZE));
+        const std::size_t toRead = std::min(BUFFER_SIZE, m_DataRemaining);
+        if (toRead == 0) return false;
 
-        const std::streamsize n = m_File.gcount();
-        if (n <= 0) return false;
+        m_Chunk.resize(toRead);
+        m_File.read(m_Chunk.data(), static_cast<std::streamsize>(toRead));
+
+        std::size_t n = static_cast<std::size_t>(m_File.gcount());
+        m_DataRemaining -= n;
+
+        // whole frames only
+        n -= n % static_cast<std::size_t>(m_Header.BytesPerFrame);
+        if (n == 0) return false;
 
         alBufferData(
             buffer, m_Header.AlFormat,
@@ -95,18 +111,19 @@ void Music::streamLoop() {
             ALuint buf;
             alSourceUnqueueBuffers(m_Source, 1, &buf);
 
-            if (!fillBuffer(buf)) {
-                if (m_Loop) {
-                    rewindStream();
-                    fillBuffer(buf);
-                } else {
-                    alSourceQueueBuffers(m_Source, 1, &buf);
-                    m_StopFlag.store(true);
-                    return;
-                }
-            } else {
-                alSourceQueueBuffers(m_Source, 1, &buf);
+            bool filled = fillBuffer(buf);
+
+            if (!filled && m_Loop) {
+                rewindStream();
+                filled = fillBuffer(buf);
             }
+
+            if (!filled) {
+                m_StopFlag.store(true);
+                return;
+            }
+
+            alSourceQueueBuffers(m_Source, 1, &buf);
         }
 
         if (!m_StopFlag.load() && !m_PauseFlag.load() && !IsPlaying()) {
@@ -120,39 +137,54 @@ void Music::streamLoop() {
     }
 }
 
-void Music::LoadFromFile(const std::string& path) {
+bool Music::LoadFromFile(const std::string& path) {
     Stop();
+
+    m_Loaded = false;
 
     if (m_Mp3Opened) {
         mp3dec_ex_close(&m_Mp3stream);
         m_Mp3Opened = false;
     }
 
-    m_Path = path;
-    m_Format = detectFormat(path);
+    if (m_File.is_open()) m_File.close();
+    m_File.clear();
 
-    if (m_Format == AudioFormat::WAV) {
-        m_File.open(path, std::ios::binary);
+    try {
+        m_Path = path;
+        m_Format = detectFormat(path);
 
-        if (!m_File) {
-            throw std::runtime_error("Music: cannot open file \"" + path + "\"");
+        if (m_Format == AudioFormat::WAV) {
+            m_File.open(path, std::ios::binary);
+
+            if (!m_File) {
+                throw std::runtime_error("Music: cannot open file \"" + path + "\"");
+            }
+
+            m_Header = parseWAVHeader(m_File, path);
+            m_DataRemaining = m_Header.DataSize;
+        } else if (m_Format == AudioFormat::MP3) {
+            mp3dec_init(&m_Mp3dec);
+
+            if (mp3dec_ex_open(&m_Mp3stream, path.c_str(), MP3D_SEEK_TO_SAMPLE) != 0) {
+                throw std::runtime_error("Music: failed to open MP3: \"" + path + "\"");
+            }
+
+            m_Mp3Opened = true;
+
+            m_Header.SampleRate = m_Mp3stream.info.hz;
+            m_Header.Channels = m_Mp3stream.info.channels;
+            m_Header.AlFormat = m_Header.Channels == 1 ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16;
+        } else {
+            throw std::runtime_error("Music: unsupported format: \"" + path + "\"");
         }
+    }
+    catch (const std::exception& e) {
+        std::cerr << "[AUDIO ERROR] " << e.what() << std::endl;
 
-        m_Header = parseWAVHeader(m_File, path);
-    } else if (m_Format == AudioFormat::MP3) {
-        mp3dec_init(&m_Mp3dec);
+        if (m_File.is_open()) m_File.close();
 
-        if (mp3dec_ex_open(&m_Mp3stream, path.c_str(), MP3D_SEEK_TO_SAMPLE) != 0) {
-            throw std::runtime_error("Music: failed to open MP3: \"" + path + "\"");
-        }
-
-        m_Mp3Opened = true;
-
-        m_Header.SampleRate = m_Mp3stream.info.hz;
-        m_Header.Channels = m_Mp3stream.info.channels;
-        m_Header.AlFormat = m_Header.Channels == 1 ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16;
-    } else {
-        throw std::runtime_error("Music: unsupported format: \"" + path + "\"");
+        return false;
     }
 
     if (!m_BuffersGenerated) {
@@ -161,6 +193,8 @@ void Music::LoadFromFile(const std::string& path) {
     }
 
     m_Loaded = true;
+
+    return true;
 }
 
 void Music::Play() {

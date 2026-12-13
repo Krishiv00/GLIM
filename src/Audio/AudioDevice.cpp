@@ -1,3 +1,6 @@
+#include <chrono>
+#include <stdexcept>
+#include <utility>
 #include <vector>
 
 #include "GLIM/Audio/AudioDevice.hpp"
@@ -8,10 +11,10 @@ using namespace gl;
 AudioDevice* AudioDevice::s_Instance = nullptr;
 
 std::string AudioDevice::defaultDeviceName() {
-    const char* devices = alcGetString(nullptr, ALC_ALL_DEVICES_SPECIFIER);
-    if (devices && *devices) return std::string(devices);
+    const char* def = alcGetString(nullptr, ALC_DEFAULT_ALL_DEVICES_SPECIFIER);
+    if (def && *def) return std::string(def);
 
-    const char* def = alcGetString(nullptr, ALC_DEFAULT_DEVICE_SPECIFIER);
+    def = alcGetString(nullptr, ALC_DEFAULT_DEVICE_SPECIFIER);
     return def ? std::string(def) : std::string();
 }
 

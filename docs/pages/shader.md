@@ -1,6 +1,6 @@
 # Shaders
 
-`gl::Shader` compiles and links a vertex + fragment shader pair and gives you a typed way to set uniforms. `gl::ComputeShader` does the same for compute programs (see [SSBO and compute](ssbo-compute.md)). Both derive from `ShaderBase`, which holds everything they share: the program object, `Use()`, `SetUniform` and `GetId()`.
+`gl::Shader` compiles and links a vertex + fragment pair and sets uniforms by type. `gl::ComputeShader` does the same for compute programs ([SSBO and compute](ssbo-compute.md)). Both derive from `ShaderBase`, which holds the program object, `Use()`, `SetUniform` and `GetId()`.
 
 ```cpp
 #include "GLIM/Graphics.hpp"
@@ -54,15 +54,15 @@ if (!shader.LoadFromFile("shaders/basic.vert", "shaders/basic.frag")) {
 }
 ```
 
-Paths are relative to the program's working directory. A file that can't be opened throws `std::runtime_error`.
+Paths are relative to the working directory. A file that can't be opened makes `LoadFromFile` return `false` and prints `[SHADER ERROR] failed to open file: <path>` to `std::cerr`.
 
 The GLSL version must match the 4.6 core context: `#version 460 core` (or any version from `330 core` up).
 
 ### Errors and reloading
 
-Compile and link errors are always reported, in debug and release builds. The log is printed to `std::cerr` (`[SHADER ERROR] (VERTEX): ...` or `[PROGRAM LINK ERROR]: ...`) and the load function returns `false`.
+Errors are reported in debug and release builds: file errors, compile errors (`[SHADER ERROR] (VERTEX): ...`) and link errors (`[PROGRAM LINK ERROR]: ...`) go to `std::cerr` and the load function returns `false`.
 
-Loading again on an existing shader replaces the program and clears its uniform cache. If the new source fails, the previous program is **kept**, so a bad edit during hot-reload doesn't break a working shader.
+Loading again replaces the program and clears the uniform cache. If the new source fails, the previous program is **kept**, so a bad hot-reload edit doesn't break a working shader.
 
 ```cpp
 if (key->Scancode == gl::Keyboard::Scancode::F5) {
@@ -70,7 +70,7 @@ if (key->Scancode == gl::Keyboard::Scancode::F5) {
 }
 ```
 
-The constructor ignores the result of loading, so use `LoadFromSource` / `LoadFromFile` when you need to check it.
+The constructor ignores the result. Use `LoadFromSource` / `LoadFromFile` to check it.
 
 ## Using a shader
 

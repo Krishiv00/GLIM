@@ -1,6 +1,6 @@
 # Widgets and clipboard
 
-GLIM is growing a set of quick, ready-to-use widgets so you can build tools without bringing in a GUI library. At the moment there is one: `Textbox`. Widgets are **logic only**: they hold state and react to events, and leave drawing to you.
+Ready-made widgets for building tools without a GUI library. Currently one: `Textbox`. Widgets are **logic only**: they hold state and react to events, drawing is up to you.
 
 ```cpp
 #include "GLIM/Widgets/Textbox.hpp"     // widgets have no umbrella header yet
@@ -8,7 +8,7 @@ GLIM is growing a set of quick, ready-to-use widgets so you can build tools with
 
 ## Textbox
 
-A single-line text editing state machine with a cursor, selection and the keyboard shortcuts people expect. Feed it events, read the string.
+Single-line text editing state machine with cursor, selection and the usual shortcuts. Feed it events, read the string.
 
 ```cpp
 gl::Widgets::Textbox textbox;
@@ -20,28 +20,29 @@ while (const std::optional<gl::Event> event = window.PollEvents()) {
 const std::string& text = textbox.GetString();
 ```
 
-`HandleEvent` reacts to `KeyPressed` and `TextEntered` events and ignores the rest, so you can pass every event to it. Only route events to the box that has focus.
+`HandleEvent` reacts to `KeyPressed` and `TextEntered` and ignores everything else, so every event can be passed in. Only route events to the box that has focus.
 
-### What it handles
+### Behaviour
 
-| Input | Behaviour |
+| Input | Result |
 |---|---|
-| Typing | Inserts characters at the cursor (ASCII printable characters) |
-| <kbd>Backspace</kbd> / <kbd>Delete</kbd> | Delete left / right. With <kbd>Ctrl</kbd>: delete a whole word. Delete the selection if there is one. |
+| Typing | Inserts printable ASCII at the cursor. Other characters are ignored. |
+| <kbd>Backspace</kbd> / <kbd>Delete</kbd> | Delete left / right. <kbd>Ctrl</kbd>: a whole word. Deletes the selection if there is one. |
 | <kbd>Left</kbd> / <kbd>Right</kbd> | Move the cursor. <kbd>Ctrl</kbd> jumps by word, <kbd>Shift</kbd> extends the selection. |
-| <kbd>Home</kbd> / <kbd>End</kbd> | Start / end of the text (with <kbd>Shift</kbd>, selecting) |
-| <kbd>Ctrl</kbd>+<kbd>A</kbd> | Select all |
+| <kbd>Home</kbd> / <kbd>End</kbd> | Start / end of the text (with <kbd>Shift</kbd>: select) |
 | Typing over a selection | Replaces it |
-| Typing `(`, `[`, `{`, `"` or `'` | Inserts the matching closing character and typing it again steps over it. With a selection, **wraps** the selection instead. |
+| Typing `(`, `[`, `{`, `"` or `'` | Inserts the closing character too. Typing it again steps over it. With a selection, **wraps** the selection instead. |
 
-The bracket and quote behaviour is code-editor style, which is handy for command or script inputs.
+The bracket and quote behaviour is code-editor style, handy for command or script inputs.
 
-### Clipboard shortcuts are wired by you
+Not handled by the box: <kbd>Enter</kbd> (single-line field), select all, and the clipboard shortcuts below.
 
-`Copy()`, `Cut()` and `Paste()` exist but are not tied to <kbd>Ctrl</kbd>+<kbd>C/X/V</kbd> automatically:
+### Clipboard shortcuts
+
+`Copy()`, `Cut()` and `Paste()` are not tied to <kbd>Ctrl</kbd>+<kbd>C/X/V</kbd>. Wire them yourself:
 
 ```cpp
-if (const auto* key = event->getIf<gl::Event::KeyPressed>()) {
+if (const auto* key = event->GetIf<gl::Event::KeyPressed>()) {
     if (key->ModControl) {
         if (key->Scancode == gl::Keyboard::Scancode::C) textbox.Copy();
         if (key->Scancode == gl::Keyboard::Scancode::X) textbox.Cut();
@@ -53,8 +54,6 @@ if (const auto* key = event->getIf<gl::Event::KeyPressed>()) {
 textbox.HandleEvent(*event);
 ```
 
-<kbd>Enter</kbd> is not handled by the box (it is a single-line field), so check for it yourself.
-
 ### Members
 
 | Member | Description |
@@ -62,21 +61,18 @@ textbox.HandleEvent(*event);
 | `void HandleEvent(const gl::Event&)` | Process a `KeyPressed` or `TextEntered` event |
 | `const std::string& GetString() const` | The full text |
 | `std::string GetSelected() const` | The selected text (empty if none) |
-| `std::pair<std::size_t, std::size_t> GetSelection() const` | The selection range as a pair of positions in the text |
-| `std::size_t GetCursorPosition() const noexcept` | The cursor position in the text |
-| `void Copy() const` | Copy the selection to the system clipboard |
+| `std::pair<std::size_t, std::size_t> GetSelection() const` | Selection range as positions in the text |
+| `std::size_t GetCursorPosition() const noexcept` | Cursor position in the text |
+| `void Copy() const` | Copy the selection to the clipboard |
 | `void Cut()` | Copy the selection and delete it |
-| `void Paste(const std::string&)` | Insert text at the cursor (replacing a selection) |
+| `void Paste(const std::string&)` | Insert text at the cursor (replaces a selection) |
 | `void Clear()` | Remove all text |
 
-### Current limits
-
-- Input is ASCII. Non-ASCII characters are not inserted correctly.
-- The box holds state only. Drawing the text, caret and selection is up to you, using `GetString()`, `GetCursorPosition()` and `GetSelection()`.
+The box has no drawing. Render the text, caret and selection yourself from `GetString()`, `GetCursorPosition()` and `GetSelection()`.
 
 ## Clipboard
 
-System clipboard access as plain functions:
+System clipboard as plain functions. **Windows only** (native clipboard API, Unicode text).
 
 ```cpp
 gl::Clipboard::CopyString("hello");
@@ -85,7 +81,5 @@ std::string pasted = gl::Clipboard::GetString();
 
 | Function | Description |
 |---|---|
-| `bool CopyString(const std::string&)` | Put text on the clipboard. Returns `false` on failure. |
-| `std::string GetString()` | Current clipboard text, empty if none or unavailable |
-
-Platform notes: Windows uses the native clipboard API (Unicode text). macOS uses `pbcopy` / `pbpaste`. Linux uses `xclip` or `xsel`, so one of them must be installed.
+| `bool CopyString(const std::string&)` | Put text on the clipboard. `false` on failure; the existing clipboard content is kept in that case. |
+| `std::string GetString()` | Clipboard text, empty if none or unavailable |

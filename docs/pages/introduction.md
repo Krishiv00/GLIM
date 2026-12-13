@@ -1,6 +1,6 @@
 # GLIM Documentation
 
-GLIM is a C++20 framework that wraps the boring parts of OpenGL (windows, shaders, buffers, textures, cameras, input) in small objects with an [SFML-style](from-sfml.md) API. It does **not** hide OpenGL. Every object exposes its raw handle, so you can mix GLIM and plain `gl*` calls in the same program whenever you need something GLIM doesn't provide.
+GLIM is a C++20 framework that wraps the repetitive parts of OpenGL (windows, shaders, buffers, textures, cameras, input) in small objects with an [SFML-style](from-sfml.md) API. It does **not** hide OpenGL: every object exposes its raw handle, so GLIM and plain `gl*` calls mix freely.
 
 ```cpp
 #include "GLIM/Graphics.hpp"
@@ -31,12 +31,12 @@ int main() {
 | Port SFML code | [Coming from SFML](from-sfml.md) |
 | Fix something that renders wrong | [Troubleshooting](troubleshooting.md) |
 
-New to GLIM? Read **Installation**, **Your first window** and **Core concepts**, then copy a boilerplate and start changing it.
+New to GLIM: read Installation, Your first window and Core concepts, then copy a boilerplate.
 
 ## What GLIM gives you
 
-- **Window and context** in one line: OpenGL 4.6 core context, GLEW initialised, depth test and culling configured for 2D or 3D, vsync, framerate limit, fullscreen toggle.
-- **Events and input** with the same shape as SFML 3: `std::optional<Event>` from `PollEvents()`, typed events checked with `getIf<T>()`, plus polled `Keyboard` / `Mouse` state.
+- **Window and context** in one line: OpenGL 4.6 core, GLEW initialised, depth test and culling set for 2D or 3D, vsync, framerate limit, fullscreen.
+- **Events and input** with the same shape as SFML 3: `std::optional<Event>` from `PollEvents()`, typed events checked with `GetIf<T>()`, plus polled `Keyboard` / `Mouse` state.
 - **Shaders** loaded from files with a typed `SetUniform` and cached uniform locations. Compute shaders are supported too.
 - **VertexArray**: declare the layout once, append vertices, draw. No manual strides or attribute pointers.
 - **Cameras** that produce a view-projection matrix: `Camera2D` (pixel coordinates) and `Camera3D` (first-person style, plug and play).
@@ -45,7 +45,7 @@ New to GLIM? Read **Installation**, **Your first window** and **Core concepts**,
 
 ## What GLIM leaves to you
 
-GLIM is a convenience layer over OpenGL, not an environment. These are things it doesn't wrap, and all of them remain available through plain OpenGL in the same program:
+Not wrapped, but available through plain OpenGL:
 
 - It is not a scene graph, renderer or engine. You decide what to draw and in what order.
 - There is no `Drawable` / `draw()` model like SFML. You bind a shader, set uniforms and draw a `VertexArray`.
@@ -57,10 +57,10 @@ GLIM is a convenience layer over OpenGL, not an environment. These are things it
 - Everything lives in the `gl` namespace.
 - Method names are `PascalCase`.
 - Code blocks have a **Copy** button. Full programs are on the boilerplate pages.
-- Blockquote callouts mark things that commonly trip people up:
+- Callouts: a note adds context, a warning marks something that crashes or silently renders nothing.
 
 > [!NOTE]
-> A note adds context.
+> Note.
 
 > [!WARNING]
-> A warning marks something that crashes or silently renders nothing.
+> Warning.

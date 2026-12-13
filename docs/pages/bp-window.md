@@ -19,7 +19,7 @@ int main() {
     while (window.IsOpen()) {
         // 1. handle events (window handles close event itself)
         while (const std::optional<gl::Event> event = window.PollEvents()) {
-            if (const auto* key = event->getIf<gl::Event::KeyPressed>()) {
+            if (const auto* key = event->GetIf<gl::Event::KeyPressed>()) {
                 if (key->Scancode == gl::Keyboard::Scancode::Escape) {
                     window.Close();
                 }

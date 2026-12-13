@@ -1,7 +1,8 @@
 #pragma once
 
-#include <cstdint>
 #include <cassert>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #include "GL/glew.h"
@@ -58,7 +59,12 @@ namespace gl {
             if (!m_Handle) glGenBuffers(1, &m_Handle);
 
             glBindBuffer(GL_SHADER_STORAGE_BUFFER, m_Handle);
-            glBufferData(GL_SHADER_STORAGE_BUFFER, size, data, GL_DYNAMIC_DRAW);
+
+            if (data && size && size == m_Size) {
+                glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, size, data);
+            } else {
+                glBufferData(GL_SHADER_STORAGE_BUFFER, size, data, GL_DYNAMIC_DRAW);
+            }
 
             m_Size = size;
 

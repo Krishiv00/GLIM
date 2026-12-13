@@ -1,29 +1,29 @@
 # Core concepts
 
-The conventions that apply to every class in GLIM: naming and units, coordinate systems, ownership and lifetime, error handling and the frame lifecycle.
+Conventions shared by every class: naming and units, coordinates, ownership, error handling, frame lifecycle.
 
 ## Naming and units
 
 | Topic | Convention |
 |---|---|
-| Namespace | `gl` for everything. The widgets live in `gl::Widgets`. |
-| Methods | `PascalCase` (`SetVsync`, `PollEvents`, `IsOpen`) |
-| Angles | **Radians** everywhere, except `Camera3D::SetFov`, which takes **degrees**. |
-| Time | Seconds as `float` (`Clock`, `Profiler`). |
-| Colors | `float` channels from `0.0` to `1.0` (`gl::Color`). |
-| Window sizes | Pixels, as `Vector2u`. |
+| Namespace | `gl` for everything. Widgets live in `gl::Widgets`. |
+| Methods | `PascalCase` (`SetVsync`, `PollEvents`, `IsOpen`, `Event::GetIf`) |
+| Angles | **Radians**, except `Camera3D::SetFov`, which takes **degrees** |
+| Time | Seconds as `float` (`Clock`, `Profiler`) |
+| Colors | `float` channels `0.0` to `1.0` (`gl::Color`) |
+| Window sizes | Pixels, as `Vector2u` |
 
 ## Coordinate systems
 
 | Space | Convention |
 |---|---|
-| 2D (`Camera2D`) | The origin is the **top-left** of the view and **y grows downwards**, like SFML. |
-| 3D (`Camera3D`) | Right-handed, **+Y is up**. Yaw `0` looks along **+X**, yaw `-pi/2` looks along **-Z**. Counter-clockwise triangles are front faces. |
-| Texture coordinates | `(0, 0)` is the **bottom-left** of an image. `Texture::LoadFromFile` flips images on load so this holds. |
+| 2D (`Camera2D`) | Origin at the **top-left** of the view, **y grows downwards** (like SFML) |
+| 3D (`Camera3D`) | Right-handed, **+Y up**. Yaw `0` looks along **+X**, yaw `-pi/2` along **-Z**. Counter-clockwise triangles are front faces. |
+| Texture coordinates | `(0, 0)` is the **bottom-left** of an image. `Texture::LoadFromFile` flips images on load to make this true. |
 
 ## Ownership and lifetime
 
-GLIM objects own their GPU resources and release them in the destructor. Nothing has to be deleted by hand.
+GLIM objects own their GPU resources and release them in the destructor.
 
 | Type | Copy | Move |
 |---|---|---|
@@ -35,26 +35,28 @@ GLIM objects own their GPU resources and release them in the destructor. Nothing
 | `Sound` | no | yes |
 | `Music`, `AudioDevice` | no | no |
 
-`Music` owns a streaming thread and `AudioDevice` is a singleton that sources register themselves with, so both stay in place. Construct them where they will live (a local in `main`, a member of a class, or behind a `std::unique_ptr`).
+`Music` owns a streaming thread and `AudioDevice` is a singleton that sources register with, so both stay in place. Construct them where they will live (a local in `main`, a class member, or behind a `std::unique_ptr`).
 
-**Order matters.** The OpenGL context belongs to the `Window`. Destroying the window destroys the context, after which any remaining `Shader`, `VertexArray` or `Texture` would call OpenGL with no context. Create the `Window` first and let it be destroyed last. In `main`, declare it first.
-
-`AudioDevice` follows the same rule for `Sound` and `Music`.
+**Order matters.** The OpenGL context belongs to the `Window`. Destroying the window destroys the context, and any `Shader`, `VertexArray` or `Texture` still alive would then call OpenGL without one. Create the `Window` first (declare it first in `main`) so it is destroyed last. `AudioDevice` follows the same rule for `Sound` and `Music`.
 
 ## Error handling
 
+**Convention:** functions that load or create something from outside the program (`LoadFromFile`, `LoadFromSource`, `RenderTarget::Create`) return `bool`, mark it `[[nodiscard]]`, and print the reason to `std::cerr`. They don't throw. Constructors that wrap them (`Shader(src)`, `Sound(path)`, `Music(path)`) ignore the result.
+
 | Situation | What happens |
 |---|---|
-| Window cannot be created | `std::runtime_error` |
-| A shader file cannot be opened | `std::runtime_error` |
-| Shader fails to compile or link | The log is printed to `std::cerr` and `LoadFromSource` / `LoadFromFile` returns `false`. A shader that was already loaded stays as it was. |
-| `Texture` / `CubemapTexture::LoadFromFile` fails | Returns `false` |
-| `RenderTarget::Create` fails | Returns `false` |
-| `Sound` / `Music` file missing or unsupported | `std::runtime_error` |
+| Shader file can't be opened | `false`, `[SHADER ERROR]` on `std::cerr` |
+| Shader fails to compile or link | `false`, log on `std::cerr`. A shader that was already loaded stays as it was. |
+| `Texture` / `CubemapTexture::LoadFromFile` fails | `false`, `[TEXTURE ERROR]` on `std::cerr` |
+| `Sound` / `Music::LoadFromFile` fails (missing file, unsupported format) | `false`, `[AUDIO ERROR]` on `std::cerr` |
+| `RenderTarget::Create` fails | `false` |
+| Window can't be created, GLFW or GLEW fail to initialise | `std::runtime_error` |
 | No `AudioDevice` exists, or a second one is created | `std::runtime_error` |
-| Misuse: normalizing a zero vector, using an unloaded texture or shader, appending vertices before a layout exists | `assert` (debug builds only) |
+| Misuse: normalizing a zero vector, using an unloaded texture or shader, appending vertices before a layout exists, using a window that wasn't created | `assert` (debug builds only) |
 
-## The frame lifecycle
+Windows and the audio device throw because they are constructors with nothing usable to fall back to.
+
+## Frame lifecycle
 
 ```text
 while (window.IsOpen()) {
@@ -72,18 +74,20 @@ while (window.IsOpen()) {
 |---|---|
 | Context | OpenGL 4.6, core profile |
 | Vsync | off (`SetVsync` turns it on) |
-| Resizable window | yes, unless you pass `gl::Style::Close` |
+| Resizable window | yes, unless `gl::Style::Close` |
 | Blending | on, `GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA` |
-| `GL_PROGRAM_POINT_SIZE` | on (set `gl_PointSize` in your vertex shader) |
+| `GL_PROGRAM_POINT_SIZE` | on (set `gl_PointSize` in the vertex shader) |
 | Viewport | set to the framebuffer size on every resize |
+| Close button | closes the window, see [`CaptureCloseEvent`](window.md#closing) |
 | `Mode3D` | depth test on, back-face culling on, front face counter-clockwise |
 | `Mode2D` | depth test off, face culling off |
 | `Texture` defaults | repeat on, smoothing off (nearest), mipmaps generated |
+| `VertexArray` buffers | `GL_DYNAMIC_DRAW`, see [`SetUsage`](vertex-array.md#buffer-usage) |
 
 ## Shaders and the current program
 
-`Shader::Use()` binds the program and skips the OpenGL call when that shader is already bound. `SetUniform` calls `Use()` itself, so setting a uniform always reaches the right program. See [Shaders](shader.md).
+`Shader::Use()` binds the program and skips the OpenGL call if it is already bound. `SetUniform` calls `Use()` itself, so a uniform always reaches the right program. See [Shaders](shader.md).
 
 ## Raw handles
 
-Every GPU object has `GetId()` and `Window` converts to `GLFWwindow*`. GLIM wraps the common cases and leaves everything else to OpenGL itself. See [Using raw OpenGL](raw-opengl.md).
+Every GPU object has `GetId()` and `Window` converts to `GLFWwindow*`. GLIM wraps the common cases and leaves the rest to OpenGL. See [Using raw OpenGL](raw-opengl.md).

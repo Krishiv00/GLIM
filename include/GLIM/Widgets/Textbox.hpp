@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
+#include <utility>
 
 #include "GLIM/System/Input.hpp"
 #include "GLIM/System/Event.hpp"

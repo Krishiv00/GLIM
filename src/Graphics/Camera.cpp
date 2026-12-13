@@ -5,14 +5,12 @@
 
 #include "GLIM/Graphics/Camera.hpp"
 
-namespace {
-    static constexpr inline glm::vec2 ToGlm(gl::Vector2f v) noexcept {
-        return glm::vec2(v.x, v.y);
-    }
+static constexpr inline glm::vec2 ToGlm(gl::Vector2f v) noexcept {
+    return glm::vec2(v.x, v.y);
+}
 
-    static constexpr inline glm::vec3 ToGlm(gl::Vector3f v) noexcept {
-        return glm::vec3(v.x, v.y, v.z);
-    }
+static constexpr inline glm::vec3 ToGlm(gl::Vector3f v) noexcept {
+    return glm::vec3(v.x, v.y, v.z);
 }
 
 using namespace gl;

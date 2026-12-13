@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -21,6 +24,10 @@ namespace gl {
             int SampleRate = 44100;
             int Channels = 1;
             std::streampos DataOffset = 0;
+            // size of the wav sample data in bytes
+            std::size_t DataSize = 0;
+            // bytes of one sample for every channel
+            int BytesPerFrame = 2;
         };
 
         struct MP3PCM {
@@ -50,6 +57,8 @@ namespace gl {
 
         ALint sourceState() const;
 
+        virtual void onDeviceChanged(const SourceSnapshot& snapshot) = 0;
+
         ALuint m_Source = 0;
 
     public:
@@ -67,7 +76,7 @@ namespace gl {
         void SetVolume(float v);
         void SetPitch(float p);
 
-        void SetLoop(bool loop);
+        virtual void SetLoop(bool loop);
 
         [[nodiscard]]
         float GetVolume() const;
@@ -83,7 +92,5 @@ namespace gl {
 
         [[nodiscard]]
         bool IsStopped() const;
-
-        virtual void onDeviceChanged(const SourceSnapshot& snapshot) = 0;
     };
 }

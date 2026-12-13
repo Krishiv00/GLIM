@@ -1,6 +1,8 @@
 #pragma once
 
-#include <queue>
+#include <deque>
+#include <optional>
+#include <string>
 #include <utility>
 
 #include "GL/glew.h"
@@ -40,6 +42,7 @@ namespace gl {
         bool m_Fullscreen{false};
         bool m_Vsync{false};
         bool m_KeyRepeatEnabled{true};
+        bool m_CaptureCloseEvent{false};
         bool m_MouseVisible{true};
         bool m_MouseCaptured{false};
 
@@ -47,7 +50,7 @@ namespace gl {
         Vector2u m_LastSize;
         Vector2i m_LastPosition;
 
-        std::queue<Event> m_EventQueue;
+        std::deque<Event> m_EventQueue;
 
         float m_TargetFrameTime{0.f};
 
@@ -105,6 +108,8 @@ namespace gl {
         void SetVsync(bool vsync);
 
         void SetKeyRepeatEnabled(bool state);
+
+        void CaptureCloseEvent(bool capture);
 
         void SetFullscreen(bool fullscreen);
 

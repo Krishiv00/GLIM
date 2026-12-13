@@ -1,6 +1,6 @@
 # Your first window
 
-This page walks through the structure every GLIM program shares. If you'd rather start from complete code, jump to the [empty window boilerplate](bp-window.md).
+The structure every GLIM program shares. For complete code, see the [empty window boilerplate](bp-window.md).
 
 ## 1. Create the window
 
@@ -12,17 +12,15 @@ int main() {
 }
 ```
 
-The constructor takes the size in pixels, a title, and a [`Mode`](window.md#modes). Creating the window also creates the OpenGL 4.6 core context, loads OpenGL functions with GLEW and centres the window on the primary monitor.
+Arguments: size in pixels, title, [`Mode`](window.md#modes). Creating the window also creates the OpenGL 4.6 core context, loads OpenGL with GLEW and centres the window on the primary monitor.
 
-The mode only changes a few OpenGL defaults:
+- `Mode2D`: depth test and face culling off. Draw order decides what is on top.
+- `Mode3D`: depth test and back-face culling on.
 
-- `gl::Mode::Mode2D`: depth test and face culling off. Draw order decides what is on top.
-- `gl::Mode::Mode3D`: depth test and back-face culling on.
-
-Alpha blending is on in both modes.
+Alpha blending is on in both.
 
 > [!WARNING]
-> Create the window **before** any other GLIM object that owns GPU resources (`Shader`, `VertexArray`, `Texture`, ...) and let it be destroyed **last**. Declaring it first in `main` does exactly that.
+> Create the window **before** any other GLIM object that owns GPU resources (`Shader`, `VertexArray`, `Texture`, ...) and destroy it **last**. Declare it first in `main`.
 
 ## 2. The loop
 
@@ -34,30 +32,30 @@ while (window.IsOpen()) {
 }
 ```
 
-`IsOpen()` becomes `false` when the user clicks the close button or you call `window.Close()`. There is no separate "closed" event.
+`IsOpen()` turns `false` when the user clicks the close button or you call `window.Close()`. To get a `Closed` event instead, see [`CaptureCloseEvent`](window.md#closing).
 
 ## 3. Events
 
 ```cpp
 while (const std::optional<gl::Event> event = window.PollEvents()) {
-    if (const auto* key = event->getIf<gl::Event::KeyPressed>()) {
+    if (const auto* key = event->GetIf<gl::Event::KeyPressed>()) {
         if (key->Scancode == gl::Keyboard::Scancode::Escape) window.Close();
     }
 
-    if (const auto* resized = event->getIf<gl::Event::Resized>()) {
+    if (const auto* resized = event->GetIf<gl::Event::Resized>()) {
         // resized->Size is the new framebuffer size
     }
 }
 ```
 
-`PollEvents()` returns one event at a time until the queue is empty. The inner `while` drains the queue every frame. `getIf<T>()` returns a pointer to the event data if the event is of type `T`, otherwise `nullptr`. See [Events](events.md) for every event type.
+`PollEvents()` returns one event at a time until the queue is empty, so the inner `while` drains it every frame. `GetIf<T>()` returns a pointer to the event data if the event is a `T`, otherwise `nullptr`. All event types: [Events](events.md).
 
 > [!NOTE]
-> `gl::Keyboard::IsKeyPressed()` and `gl::Mouse::IsButtonPressed()` are updated while events are polled. Always drain `PollEvents()` once per frame, even if you don't care about events, or polled input goes stale.
+> `Keyboard::IsKeyPressed()` and `Mouse::IsButtonPressed()` update while events are polled. Drain `PollEvents()` every frame, even if you ignore the events, or polled input goes stale.
 
 ## 4. Update
 
-Anything that changes with time uses a delta time so it runs the same at any framerate:
+Scale anything that changes over time by the delta time, so it runs the same at any framerate:
 
 ```cpp
 gl::Clock clock;                 // before the loop
@@ -76,11 +74,11 @@ window.Clear(gl::Color(0.1f, 0.1f, 0.15f));  // colour + depth buffers
 window.Display();                            // swap buffers
 ```
 
-`Clear()` with no arguments clears to black. `Display()` presents the frame and, if you set a limit with `SetFramerateLimit()`, waits to hit the target frame time.
+`Clear()` without arguments clears to black. `Display()` presents the frame and waits for the frame time set with `SetFramerateLimit()`, if any.
 
 ## 6. Add something to draw
 
-Continue with the [2D triangle boilerplate](bp-2d.md) (shader, `VertexArray`, `Camera2D`) or the [3D scene boilerplate](bp-3d.md) (free-fly camera with a spinning cube). Each one explains the new parts below the code.
+Continue with the [2D triangle boilerplate](bp-2d.md) (shader, `VertexArray`, `Camera2D`) or the [3D scene boilerplate](bp-3d.md) (free-fly camera, spinning cube).
 
 ## Frame order cheat sheet
 

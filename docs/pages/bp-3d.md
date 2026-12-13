@@ -136,7 +136,7 @@ int main() {
         const float dt = frameClock.Restart();
 
         while (const std::optional<gl::Event> event = window.PollEvents()) {
-            if (const auto* key = event->getIf<gl::Event::KeyPressed>()) {
+            if (const auto* key = event->GetIf<gl::Event::KeyPressed>()) {
                 if (key->Scancode == gl::Keyboard::Scancode::Escape) {
                     window.Close();
                 }
@@ -146,7 +146,7 @@ int main() {
                 }
             }
 
-            if (const auto* resized = event->getIf<gl::Event::Resized>()) {
+            if (const auto* resized = event->GetIf<gl::Event::Resized>()) {
                 // a minimized window reports a height of 0
                 if (resized->Size.y > 0u) {
                     camera.SetAspect(
@@ -156,7 +156,7 @@ int main() {
                 }
             }
 
-            if (const auto* moved = event->getIf<gl::Event::MouseMoved>()) {
+            if (const auto* moved = event->GetIf<gl::Event::MouseMoved>()) {
                 if (window.IsMouseCaptured()) {
                     // mouse right -> turn right, mouse down -> look down
                     camera.Rotate(gl::Vector2f(
@@ -166,7 +166,7 @@ int main() {
                 }
             }
 
-            if (event->is<gl::Event::FocusLost>()) {
+            if (event->Is<gl::Event::FocusLost>()) {
                 window.SetMouseCaptured(false);
             }
         }

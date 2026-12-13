@@ -1,7 +1,9 @@
 #include <algorithm>
 #include <cassert>
-#include <vector>
+#include <cstdint>
 #include <cstring>
+#include <iostream>
+#include <vector>
 
 #include "GLIM/Graphics/Texture.hpp"
 
@@ -33,7 +35,10 @@ bool Texture::LoadFromFile(const std::filesystem::path& filepath) {
 
     uint8_t* data = stbi_load(filepath.string().c_str(), &w, &h, &nc, 0);
 
-    if (!data) return false;
+    if (!data) {
+        std::cerr << "[TEXTURE ERROR] failed to load " << filepath.string() << ": " << stbi_failure_reason() << std::endl;
+        return false;
+    }
 
     unsigned int internalFormat, format;
 
@@ -42,7 +47,10 @@ bool Texture::LoadFromFile(const std::filesystem::path& filepath) {
     case 2: internalFormat = GL_RG8; format = GL_RG; break;
     case 3: internalFormat = GL_RGB8; format = GL_RGB; break;
     case 4: internalFormat = GL_RGBA8; format = GL_RGBA; break;
-    default: stbi_image_free(data); return false;
+    default:
+        stbi_image_free(data);
+        std::cerr << "[TEXTURE ERROR] unsupported channel count in " << filepath.string() << std::endl;
+        return false;
     }
 
     if (m_Handle) glDeleteTextures(1, &m_Handle);
@@ -163,13 +171,18 @@ bool CubemapTexture::LoadFromFile(const std::filesystem::path& filepath) {
 
     int w, h, nc;
     uint8_t* data = stbi_load(filepath.string().c_str(), &w, &h, &nc, 4);
-    if (!data) return false;
+
+    if (!data) {
+        std::cerr << "[TEXTURE ERROR] failed to load " << filepath.string() << ": " << stbi_failure_reason() << std::endl;
+        return false;
+    }
 
     int faceW = w / 4;
     int faceH = h / 3;
 
     if (faceW == 0 || faceH == 0) {
         stbi_image_free(data);
+        std::cerr << "[TEXTURE ERROR] cubemap image is too small: " << filepath.string() << std::endl;
         return false;
     }
 

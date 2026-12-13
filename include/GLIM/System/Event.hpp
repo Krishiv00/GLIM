@@ -1,10 +1,12 @@
 #pragma once
 
-#include <optional>
-#include <variant>
-#include <type_traits>
-#include <vector>
+#include <concepts>
 #include <filesystem>
+#include <optional>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 
 #include "GLIM/System/Vector2.hpp"
 #include "GLIM/System/Input.hpp"
@@ -12,6 +14,8 @@
 namespace gl {
     class Event {
     public:
+        struct Closed {};
+
         struct Resized {
             Vector2u Size;
         };
@@ -41,7 +45,7 @@ namespace gl {
         };
 
         struct MouseWheelScrolled {
-            float Delta{0.f};
+            Vector2f Delta;
             Vector2i Position;
         };
 
@@ -62,7 +66,7 @@ namespace gl {
 
     private:
         using variant_t = std::variant<
-            Resized,
+            Closed, Resized,
             KeyPressed, KeyReleased, TextEntered,
             MouseButtonPressed, MouseButtonReleased, MouseWheelScrolled, MouseMoved,
             Dropped,
@@ -79,13 +83,13 @@ namespace gl {
 
         template <typename T>
         [[nodiscard]]
-        bool is() const noexcept {
+        bool Is() const noexcept {
             return std::holds_alternative<std::remove_cvref_t<T>>(m_Data);
         }
 
         template <typename T>
         [[nodiscard]]
-        const std::remove_cvref_t<T>* getIf() const noexcept {
+        const std::remove_cvref_t<T>* GetIf() const noexcept {
             return std::get_if<std::remove_cvref_t<T>>(&m_Data);
         }
     };

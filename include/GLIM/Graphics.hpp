@@ -1,3 +1,5 @@
+#pragma once
+
 #include "GLIM/Graphics/Camera.hpp"
 #include "GLIM/Graphics/Color.hpp"
 #include "GLIM/Graphics/RenderTarget.hpp"

@@ -1,6 +1,6 @@
 # Shapes and collision
 
-GLIM includes simple 2D and 3D geometric shapes and an `Intersects()` function for **every pair that makes sense**. They are plain data structs: they don't draw anything and don't have to match what you render. Use them for collision checks, hit tests and picking.
+Simple 2D and 3D shapes with an `Intersects()` function for every pair that makes sense. They are plain data structs: nothing is drawn and they don't have to match what you render. Use them for collision, hit tests and picking.
 
 ```cpp
 #include "GLIM/Graphics.hpp"   // includes System/Shapes.hpp
@@ -13,7 +13,7 @@ gl::Rectangle wall({0.f, 0.f}, {800.f, 20.f});
 if (gl::Intersects(ball, wall)) { /* bounce */ }
 ```
 
-`Intersects(a, b)` and `Intersects(b, a)` always agree, and the result is a `bool`. Touching counts as intersecting.
+`Intersects(a, b)` and `Intersects(b, a)` always agree and return a `bool`. Touching counts as intersecting (except the collinear case in [Accuracy notes](#accuracy-notes)).
 
 ## 2D shapes
 
@@ -73,7 +73,7 @@ gl::Cone cone(gl::Vector3f(0, 0, 0), gl::Vector3f(0, 3, 0), 1.f);
 | `Polygon3D` | | | | | | yes | yes |
 | `Line3D` | | | | | | | yes |
 
-Mixing 2D and 3D shapes is not supported. Comparing a pair that doesn't exist is a compile error, so you will find out right away.
+Mixing 2D and 3D shapes is not supported. A pair that doesn't exist is a compile error.
 
 ## Examples
 
@@ -104,11 +104,13 @@ if (gl::Intersects(bullet, enemyBounds)) hit();
 
 ## Accuracy notes
 
-These tests are meant for game-style collision, not exact geometry.
+Meant for game-style collision, not exact geometry.
 
-- Rectangles and cuboids are axis-aligned. For rotated boxes, use `Polygon2D` / `Polygon3D`.
-- `Cylinder` tests treat the axis as a segment with a radius, so the ends behave like rounded caps for some pairings. `Cone` pairings with another cone use a broad-phase and an approximation.
-- Point-in-point and point-on-line checks use a small tolerance, so only (nearly) exact hits count.
-- Polygons should be simple (non-self-intersecting). `Polygon3D` expects its vertices to lie on one plane with the stored normal.
+- Rectangles and cuboids are axis-aligned. Use `Polygon2D` / `Polygon3D` for rotated boxes.
+- **Cylinder is tested as a capsule** in its pairings with spheres, cylinders, lines and polygons: the axis is a segment with a radius, so the flat ends behave like rounded caps and near-miss results at the ends can be `true`.
+- Cone pairings use a broad phase and an approximation.
+- **Collinear 2D segments:** the 2D segment test returns `false` for overlapping segments on the same line. `Line2D` vs `Line2D` misses such an overlap, and shapes that only touch along a shared straight edge (with no corner inside the other shape) may not be reported. 3D lines are not affected.
+- Point-vs-point and point-on-line use a small tolerance, so only (nearly) exact hits count.
+- Polygons must be simple (non-self-intersecting). `Polygon3D` vertices must lie on one plane with the stored `normal`, which doesn't have to be unit length.
 
-If you need exact results for a particular pair, test it with a known case first.
+Test a pair with a known case first if you need exact results.

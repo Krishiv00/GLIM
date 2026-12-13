@@ -1,5 +1,8 @@
-#include <vector>
+#include <exception>
 #include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
 
 #include "GLIM/Audio/Sound.hpp"
 
@@ -20,7 +23,13 @@ void Sound::loadWAV() {
     }
 
     const AudioHeader hdr = parseWAVHeader(file, m_Path);
-    const std::vector<char> pcm(std::istreambuf_iterator<char>(file), {});
+
+    std::vector<char> pcm(hdr.DataSize);
+    file.read(pcm.data(), static_cast<std::streamsize>(pcm.size()));
+    pcm.resize(static_cast<std::size_t>(file.gcount()));
+
+    // whole frames only
+    pcm.resize(pcm.size() - pcm.size() % static_cast<std::size_t>(hdr.BytesPerFrame));
 
     alBufferData(
         m_Buffer, hdr.AlFormat,
@@ -44,10 +53,24 @@ void Sound::loadMP3() {
     alSourcei(m_Source, AL_BUFFER, static_cast<ALint>(m_Buffer));
 }
 
-void Sound::LoadFromFile(const std::string& path) {
+bool Sound::LoadFromFile(const std::string& path) {
+    alSourceStop(m_Source);
+    alSourcei(m_Source, AL_BUFFER, 0);
+
+    m_Loaded = false;
     m_Path = path;
-    reuploadBuffer();
+
+    try {
+        reuploadBuffer();
+    }
+    catch (const std::exception& e) {
+        std::cerr << "[AUDIO ERROR] " << e.what() << std::endl;
+        return false;
+    }
+
     m_Loaded = true;
+
+    return true;
 }
 
 void Sound::Play() {
@@ -71,7 +94,15 @@ void Sound::onDeviceChanged(const SourceSnapshot& snapshot) {
 
     if (!m_Loaded) return;
 
-    reuploadBuffer();
+    try {
+        reuploadBuffer();
+    }
+    catch (const std::exception& e) {
+        std::cerr << "[AUDIO ERROR] " << e.what() << std::endl;
+        m_Loaded = false;
+        return;
+    }
+
     applySnapshot(snapshot);
     alSourcef(m_Source, AL_SEC_OFFSET, snapshot.OffsetSeconds);
 

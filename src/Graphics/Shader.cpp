@@ -1,8 +1,8 @@
 #include <cassert>
 #include <fstream>
+#include <initializer_list>
 #include <iostream>
 #include <sstream>
-#include <stdexcept>
 #include <vector>
 
 #include "GLIM/Graphics/Shader.hpp"
@@ -11,17 +11,20 @@ using namespace gl;
 
 unsigned int ShaderBase::s_CurrentlyBound{0u};
 
-static std::string ReadFile(const std::filesystem::path& filepath) {
+static bool ReadFile(const std::filesystem::path& filepath, std::string& out) {
     std::ifstream file(filepath, std::ios::in);
 
     if (!file.is_open()) {
-        throw std::runtime_error("Failed to open file: " + filepath.string());
+        std::cerr << "[SHADER ERROR] failed to open file: " << filepath.string() << std::endl;
+        return false;
     }
 
     std::stringstream buffer;
     buffer << file.rdbuf();
 
-    return buffer.str();
+    out = buffer.str();
+
+    return true;
 }
 
 static unsigned int CompileStage(unsigned int type, std::string_view source, const char* name) {
@@ -118,7 +121,10 @@ Shader::Shader(std::string_view vertSource, std::string_view fragSource) {
 }
 
 bool Shader::LoadFromFile(const std::filesystem::path& vertFilepath, const std::filesystem::path& fragFilepath) {
-    const bool success = LoadFromSource(ReadFile(vertFilepath), ReadFile(fragFilepath));
+    std::string vertSource, fragSource;
+    if (!ReadFile(vertFilepath, vertSource) || !ReadFile(fragFilepath, fragSource)) return false;
+
+    const bool success = LoadFromSource(vertSource, fragSource);
 
     if (!success) {
         std::cerr << "[SHADER ERROR] failed to load " << vertFilepath.string() << " and " << fragFilepath.string() << std::endl;
@@ -158,7 +164,10 @@ ComputeShader::ComputeShader(std::string_view source) {
 }
 
 bool ComputeShader::LoadFromFile(const std::filesystem::path& filepath) {
-    const bool success = LoadFromSource(ReadFile(filepath));
+    std::string source;
+    if (!ReadFile(filepath, source)) return false;
+
+    const bool success = LoadFromSource(source);
 
     if (!success) {
         std::cerr << "[SHADER ERROR] failed to load " << filepath.string() << std::endl;

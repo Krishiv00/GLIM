@@ -15,7 +15,7 @@ To draw *into* a texture, see [RenderTarget](render-target.md).
 ```cpp
 gl::Texture texture(0);                                // 0 = texture unit
 if (!texture.LoadFromFile("assets/crate.png")) {
-    // file missing or unsupported
+    // file missing or unsupported, reason is on std::cerr
 }
 ```
 
@@ -61,7 +61,7 @@ texture.SetRepeated(false);   // clamp to edge instead of tiling
 | Member | Description |
 |---|---|
 | `Texture()` / `Texture(unsigned int binding)` | Create, optionally with the texture unit |
-| `bool LoadFromFile(path)` | `[[nodiscard]]`. `false` if the file can't be read |
+| `bool LoadFromFile(path)` | `[[nodiscard]]`. `false` if the file can't be read, with `[TEXTURE ERROR]` on `std::cerr` |
 | `void Bind() const` | Activate its unit and bind it. Asserts if nothing is loaded. |
 | `void SetBinding(unsigned int)` / `GetBinding()` | The texture unit |
 | `void SetSmooth(bool)` | Linear filtering with mipmaps vs nearest |
@@ -185,7 +185,7 @@ uniform samplerCube u_Skybox;
 | Member | Description |
 |---|---|
 | `CubemapTexture()` / `CubemapTexture(unsigned int binding)` | Texture unit |
-| `bool LoadFromFile(path)` | `[[nodiscard]]` |
+| `bool LoadFromFile(path)` | `[[nodiscard]]`. `false` on failure, with `[TEXTURE ERROR]` on `std::cerr` |
 | `void Bind() const` | Activate its unit and bind as a cube map |
 | `void SetBinding(unsigned int)` / `GetBinding()` | |
 | `void SetSmooth(bool)` | Linear vs nearest (no mipmaps) |

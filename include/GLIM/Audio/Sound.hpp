@@ -1,9 +1,15 @@
 #pragma once
 
+#include <string>
+#include <utility>
+
 #include "GLIM/Audio/AudioSource.hpp"
 
 namespace gl {
     class Sound : public AudioSource {
+    protected:
+        void onDeviceChanged(const SourceSnapshot& snapshot) override;
+
     private:
         void reuploadBuffer();
         void loadWAV();
@@ -19,7 +25,7 @@ namespace gl {
         }
 
         explicit Sound(const std::string& path) : Sound() {
-            LoadFromFile(path);
+            (void)LoadFromFile(path);
         }
 
         ~Sound() {
@@ -69,10 +75,9 @@ namespace gl {
             return *this;
         }
 
-        void LoadFromFile(const std::string& path);
+        [[nodiscard]]
+        bool LoadFromFile(const std::string& path);
 
         void Play() override;
-
-        void onDeviceChanged(const SourceSnapshot& snapshot) override;
     };
 }

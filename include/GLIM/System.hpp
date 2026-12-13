@@ -1,3 +1,5 @@
+#pragma once
+
 #include "GLIM/System/Vector2.hpp"
 #include "GLIM/System/Vector3.hpp"
 #include "GLIM/System/Input.hpp"

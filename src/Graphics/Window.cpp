@@ -1,38 +1,40 @@
-#include <cassert>
-#include <stdexcept>
 #include <algorithm>
+#include <cassert>
+#include <chrono>
+#include <stdexcept>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "GLIM/Graphics/Window.hpp"
 #include "GLIM/System/Input.hpp"
 
 using namespace gl;
 
-namespace Helpers {
-    [[nodiscard]]
-    constexpr inline bool ModAlt(int mods) noexcept {
-        return (mods & GLFW_MOD_ALT) != 0;
-    }
-
-    [[nodiscard]]
-    constexpr inline bool ModControl(int mods) noexcept {
-        return (mods & GLFW_MOD_CONTROL) != 0;
-    }
-
-    [[nodiscard]]
-    constexpr inline bool ModShift(int mods) noexcept {
-        return (mods & GLFW_MOD_SHIFT) != 0;
-    }
-
-    [[nodiscard]]
-    constexpr inline bool ModSuper(int mods) noexcept {
-        return (mods & GLFW_MOD_SUPER) != 0;
-    }
+[[nodiscard]]
+static constexpr bool ModAlt(int mods) noexcept {
+    return (mods & GLFW_MOD_ALT) != 0;
 }
 
+[[nodiscard]]
+static constexpr bool ModControl(int mods) noexcept {
+    return (mods & GLFW_MOD_CONTROL) != 0;
+}
+
+[[nodiscard]]
+static constexpr bool ModShift(int mods) noexcept {
+    return (mods & GLFW_MOD_SHIFT) != 0;
+}
+
+[[nodiscard]]
+static constexpr bool ModSuper(int mods) noexcept {
+    return (mods & GLFW_MOD_SUPER) != 0;
+}
+
+static constexpr float FrameSleepMargin = 0.002f;
+
 void Window::pushEvent(Event event) {
-    m_EventQueue.push(std::move(event));
+    m_EventQueue.push_back(std::move(event));
 }
 
 void Window::registerEventCallbacks() {
@@ -46,15 +48,30 @@ void Window::registerEventCallbacks() {
 
         Window* self = static_cast<Window*>(glfwGetWindowUserPointer(w));
 
-        // remove duplicate resize events and just keep the final one
-        if (!self->m_EventQueue.empty() && self->m_EventQueue.front().is<Event::Resized>()) {
-            self->m_EventQueue.pop();
-        }
-
-        self->pushEvent(Event::Resized(Vector2u(
+        Event resized = Event::Resized(Vector2u(
             static_cast<unsigned int>(width),
             static_cast<unsigned int>(height)
-        )));
+        ));
+
+        // keep only the final size: overwrite the pending resize event if there is one
+        const auto pending = std::find_if(
+            self->m_EventQueue.begin(), self->m_EventQueue.end(),
+            [](const Event& e) { return e.Is<Event::Resized>(); }
+        );
+
+        if (pending != self->m_EventQueue.end()) *pending = std::move(resized);
+        else self->pushEvent(std::move(resized));
+    });
+
+    // close button, Alt+F4, ...
+    glfwSetWindowCloseCallback(m_Handle, [](GLFWwindow* w) {
+        Window* self = static_cast<Window*>(glfwGetWindowUserPointer(w));
+
+        if (self->m_CaptureCloseEvent) {
+            // cancel the close
+            glfwSetWindowShouldClose(w, GLFW_FALSE);
+            self->pushEvent(Event::Closed());
+        }
     });
 
     // focus lost / gained
@@ -78,8 +95,8 @@ void Window::registerEventCallbacks() {
 
             self->pushEvent(Event::KeyPressed(
                 static_cast<Keyboard::Scancode>(key),
-                Helpers::ModAlt(mods), Helpers::ModControl(mods),
-                Helpers::ModShift(mods), Helpers::ModSuper(mods)
+                ModAlt(mods), ModControl(mods),
+                ModShift(mods), ModSuper(mods)
             ));
         }
 
@@ -88,8 +105,8 @@ void Window::registerEventCallbacks() {
 
             self->pushEvent(Event::KeyReleased(
                 static_cast<Keyboard::Scancode>(key),
-                Helpers::ModAlt(mods), Helpers::ModControl(mods),
-                Helpers::ModShift(mods), Helpers::ModSuper(mods)
+                ModAlt(mods), ModControl(mods),
+                ModShift(mods), ModSuper(mods)
             ));
         }
     });
@@ -105,7 +122,7 @@ void Window::registerEventCallbacks() {
     glfwSetCursorPosCallback(m_Handle, [](GLFWwindow* w, double x, double y) {
         Window* self = static_cast<Window*>(glfwGetWindowUserPointer(w));
 
-        const Vector2i curPos = Mouse::GetPosition(self->m_Handle);
+        const Vector2i curPos(static_cast<int>(x), static_cast<int>(y));
         const Vector2i delta = curPos - Mouse::s_LastPosition;
 
         self->pushEvent(Event::MouseMoved(curPos, delta));
@@ -139,11 +156,12 @@ void Window::registerEventCallbacks() {
     });
 
     // scroll wheel
-    glfwSetScrollCallback(m_Handle, [](GLFWwindow* w, double /*xoffset*/, double yoffset) {
+    glfwSetScrollCallback(m_Handle, [](GLFWwindow* w, double xoffset, double yoffset) {
         Window* self = static_cast<Window*>(glfwGetWindowUserPointer(w));
 
         self->pushEvent(Event::MouseWheelScrolled(
-            static_cast<float>(yoffset), Mouse::GetPosition(self->m_Handle)
+            Vector2f(static_cast<float>(xoffset), static_cast<float>(yoffset)),
+            Mouse::GetPosition(self->m_Handle)
         ));
     });
 
@@ -179,6 +197,7 @@ Window::~Window() {
 Window::Window(Window&& other) noexcept
     : m_Handle(std::exchange(other.m_Handle, nullptr)),
     m_Fullscreen(other.m_Fullscreen), m_Vsync(other.m_Vsync), m_KeyRepeatEnabled(other.m_KeyRepeatEnabled),
+    m_CaptureCloseEvent(other.m_CaptureCloseEvent),
     m_MouseVisible(other.m_MouseVisible), m_MouseCaptured(other.m_MouseCaptured),
     m_LastSize(other.m_LastSize), m_LastPosition(other.m_LastPosition),
     m_EventQueue(std::move(other.m_EventQueue)),
@@ -198,6 +217,7 @@ Window& Window::operator=(Window&& other) noexcept {
         m_Fullscreen = other.m_Fullscreen;
         m_Vsync = other.m_Vsync;
         m_KeyRepeatEnabled = other.m_KeyRepeatEnabled;
+        m_CaptureCloseEvent = other.m_CaptureCloseEvent;
         m_MouseVisible = other.m_MouseVisible;
         m_MouseCaptured = other.m_MouseCaptured;
 
@@ -222,8 +242,17 @@ void Window::Create(
     unsigned int width, unsigned int height, const char* title, Mode mode,
     Style style, State state
 ) {
+    // creating over an existing window replaces it
+    if (m_Handle) {
+        glfwDestroyWindow(m_Handle);
+        m_Handle = nullptr;
+        m_EventQueue.clear();
+    }
+
     // init glfw
-    glfwInit();
+    if (!glfwInit()) {
+        throw std::runtime_error("failed to initialize GLFW");
+    }
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
@@ -232,10 +261,16 @@ void Window::Create(
     // resizability
     glfwWindowHint(GLFW_RESIZABLE, style != Style::Close);
 
+    // stay hidden until positioned, so the window doesn't flash at the default position
+    glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+
     m_Handle = glfwCreateWindow(
         width, height, title,
         state == State::Fullscreen ? glfwGetPrimaryMonitor() : nullptr, nullptr
     );
+
+    // don't leak the hint into windows created outside of GLIM
+    glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
 
     if (!m_Handle) {
         glfwTerminate();
@@ -266,7 +301,18 @@ void Window::Create(
     registerEventCallbacks();
 
     // init glew
-    glewInit();
+    const GLenum glewStatus = glewInit();
+
+    if (glewStatus != GLEW_OK) {
+        const std::string message = std::string("failed to initialize GLEW: ")
+            + reinterpret_cast<const char*>(glewGetErrorString(glewStatus));
+
+        glfwDestroyWindow(m_Handle);
+        glfwTerminate();
+        m_Handle = nullptr;
+
+        throw std::runtime_error(message);
+    }
 
     // configure
     if (mode == Mode::Mode3D) {
@@ -288,6 +334,8 @@ void Window::Create(
 
     // init input devices
     Mouse::init(m_Handle);
+
+    glfwShowWindow(m_Handle);
 
     Clear();
     Display();
@@ -359,7 +407,6 @@ void Window::SetMouseCaptured(bool captured) {
 }
 
 bool Window::IsMouseCaptured() const {
-    assert(m_Handle && "window not created yet");
     return m_MouseCaptured;
 }
 
@@ -403,6 +450,8 @@ void Window::SetFramerateLimit(unsigned int fps) {
 }
 
 void Window::SetVsync(bool vsync) {
+    assert(m_Handle && "window not created yet");
+
     m_Vsync = vsync;
     glfwSwapInterval(vsync);
 }
@@ -412,6 +461,8 @@ void Window::SetKeyRepeatEnabled(bool state) {
 }
 
 void Window::SetFullscreen(bool fullscreen) {
+    assert(m_Handle && "window not created yet");
+
     if (fullscreen == m_Fullscreen) return;
 
     if (fullscreen) {
@@ -464,13 +515,15 @@ std::optional<Event> Window::PollEvents() {
     // still empty, return
     if (m_EventQueue.empty()) return std::nullopt;
 
-    const Event e = std::move(m_EventQueue.front());
-    m_EventQueue.pop();
+    Event e = std::move(m_EventQueue.front());
+    m_EventQueue.pop_front();
 
     return e;
 }
 
 void Window::Clear(Color clearColor, bool clearDf) {
+    assert(m_Handle && "window not created yet");
+
     glClearColor(clearColor.r, clearColor.g, clearColor.b, clearColor.a);
     glClear(clearDf ? (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT) : GL_COLOR_BUFFER_BIT);
 }
@@ -481,16 +534,21 @@ void Window::Display() {
     glfwSwapBuffers(m_Handle);
 
     if (m_TargetFrameTime > 0.f) {
-        const float sleepUntil = m_TargetFrameTime - 0.02f;
+        const float remaining = m_TargetFrameTime - m_FrameClock.GetElapsedTime();
 
-        if (m_FrameClock.GetElapsedTime() < sleepUntil) {
-            std::this_thread::sleep_for(std::chrono::duration<float>(sleepUntil - m_FrameClock.GetElapsedTime()));
+        // sleep through most of the wait, then spin for the last bit to hit the target precisely
+        if (remaining > FrameSleepMargin) {
+            std::this_thread::sleep_for(std::chrono::duration<float>(remaining - FrameSleepMargin));
         }
 
         while (m_FrameClock.GetElapsedTime() < m_TargetFrameTime);
     }
 
     m_FrameClock.Restart();
+}
+
+void Window::CaptureCloseEvent(bool capture) {
+    m_CaptureCloseEvent = capture;
 }
 
 void Window::Close() {
@@ -503,7 +561,7 @@ Vector2u Window::GetSize() const {
     int w, h;
     glfwGetWindowSize(m_Handle, &w, &h);
 
-    return Vector2i(static_cast<unsigned int>(w), static_cast<unsigned int>(h));
+    return Vector2u(static_cast<unsigned int>(w), static_cast<unsigned int>(h));
 }
 
 Vector2u Window::GetFramebufferSize() const {

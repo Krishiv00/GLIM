@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cassert>
+#include <cstdint>
 
 #include "GL/glew.h"
 #include "GLFW/glfw3.h"
@@ -187,6 +188,7 @@ namespace gl {
         static Vector2i s_LastPosition;
 
     public:
+        [[nodiscard]]
         static inline bool IsButtonPressed(Button button) {
             return s_States[static_cast<int>(button)];
         }
@@ -201,7 +203,7 @@ namespace gl {
             double x, y;
             glfwGetCursorPos(window, &x, &y);
 
-            return Vector2i(x, y);
+            return Vector2i(static_cast<int>(x), static_cast<int>(y));
         }
     };
 }

@@ -71,7 +71,7 @@ window.Display();
 ## Loading dropped files
 
 ```cpp
-if (const auto* drop = event->getIf<gl::Event::Dropped>()) {
+if (const auto* drop = event->GetIf<gl::Event::Dropped>()) {
     for (const std::filesystem::path& file : drop->Files) {
         if (!texture.LoadFromFile(file)) {
             // not an image
