@@ -104,10 +104,7 @@ int main() {
 
     gl::Camera3D camera(gl::Vector3f(0.f, 1.6f, 4.f), gl::Vector2f(-HalfPi, -0.25f));
     camera.SetFov(60);
-    camera.SetAspect(
-        static_cast<float>(window.GetSize().x) /
-        static_cast<float>(window.GetSize().y)
-    );
+    camera.SetAspect(window.GetAspect());
 
     constexpr float lookSensitivity = 0.0025f; // radians per pixel
     constexpr float walkSpeed = 4.f; // units per second

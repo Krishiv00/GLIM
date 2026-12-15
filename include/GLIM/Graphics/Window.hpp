@@ -134,6 +134,9 @@ namespace gl {
         Vector2u GetSize() const;
 
         [[nodiscard]]
+        float GetAspect() const;
+
+        [[nodiscard]]
         Vector2u GetFramebufferSize() const;
 
         [[nodiscard]]

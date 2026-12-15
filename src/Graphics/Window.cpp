@@ -564,6 +564,15 @@ Vector2u Window::GetSize() const {
     return Vector2u(static_cast<unsigned int>(w), static_cast<unsigned int>(h));
 }
 
+float Window::GetAspect() const {
+    assert(m_Handle && "window not created yet");
+
+    int w, h;
+    glfwGetWindowSize(m_Handle, &w, &h);
+
+    return static_cast<float>(w) / static_cast<float>(h);
+}
+
 Vector2u Window::GetFramebufferSize() const {
     assert(m_Handle && "window not created yet");
 

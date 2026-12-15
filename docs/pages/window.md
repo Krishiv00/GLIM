@@ -114,6 +114,7 @@ window.SetMetadata("FPS: 143");   // "My App | FPS: 143"
 | Method | Description |
 |---|---|
 | `Vector2u GetSize() const` | Window size in screen coordinates |
+| `float GetAspect() const` | Aspect ratio of the window (width / height) |
 | `Vector2u GetFramebufferSize() const` | Drawable area in pixels. Differs from `GetSize()` on scaled (HiDPI) screens. The `Resized` event and the viewport use this. |
 | `void SetSize(Vector2u)` | Resize |
 | `Vector2i GetPosition() const` | Top-left corner on the desktop |

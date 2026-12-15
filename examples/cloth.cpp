@@ -146,7 +146,7 @@ int main() {
     compute.SetUniform<int>("u_Cells", Cols, Rows);
     compute.SetUniform<float>("u_Spacing", Spacing);
     compute.SetUniform<float>("u_DeltaTime", TimeStep);
-    compute.SetUniform<float>("u_Aspect", static_cast<float>(window.GetSize().x) / static_cast<float>(window.GetSize().y));
+    compute.SetUniform<float>("u_Aspect", window.GetAspect());
     shader.SetUniform<int>("u_Cells", Cols, Rows);
 
     gl::SSBO positions[2], previous(2); {
@@ -167,7 +167,7 @@ int main() {
 
     gl::Camera3D camera(gl::Vector3f(0.f, 0.f, 4.f), gl::Vector2f(-std::numbers::pi_v<float> *0.5f, 0.f));
     camera.SetFov(50);
-    camera.SetAspect(static_cast<float>(window.GetSize().x) / static_cast<float>(window.GetSize().y));
+    camera.SetAspect(window.GetAspect());
 
     shader.SetUniform("u_Camera", camera);
     compute.SetUniform("u_Camera", camera);
@@ -190,7 +190,9 @@ int main() {
         if (gl::Mouse::IsButtonPressed(gl::Mouse::Button::Right)) push += 50.f;
 
         const gl::Vector2f mouse(gl::Mouse::GetPosition(window));
-        compute.SetUniform<float>("u_Mouse", mouse.x / window.GetSize().x * 2.f - 1.f, 1.f - mouse.y / window.GetSize().y * 2.f);
+        const gl::Vector2u size = window.GetSize();
+
+        compute.SetUniform<float>("u_Mouse", mouse.x / size.x * 2.f - 1.f, 1.f - mouse.y / size.y * 2.f);
         compute.SetUniform<float>("u_Push", push);
 
         for (; accumulator >= TimeStep; accumulator -= TimeStep) {
