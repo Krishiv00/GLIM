@@ -129,6 +129,16 @@ namespace gl {
         Vector3f GetUp() const;
 
         [[nodiscard]]
+        inline float GetAspect() const noexcept {
+            return m_Aspect;
+        }
+
+        [[nodiscard]]
+        inline float GetFov() const noexcept {
+            return m_FOV;
+        }
+
+        [[nodiscard]]
         inline Vector2f GetRotation() const noexcept {
             return m_Rotation;
         }

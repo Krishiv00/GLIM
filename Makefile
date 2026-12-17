@@ -11,7 +11,7 @@ CMAKE_FLAGS ?=
 ifeq ($(filter 4.%,$(MAKE_VERSION)),)
 $(error GLIM needs GNU make 4.0 or newer, this is $(MAKE_VERSION))
 endif
-ifneq ($(MAKECMDGOALS),clean)
+ifeq ($(filter clean distclean,$(MAKECMDGOALS)),)
 ifeq ($(shell $(CXX) -dumpmachine),)
 $(error '$(CXX)' was not found on PATH. Install MinGW-w64 (e.g. from winlibs.com or MSYS2) and add its bin folder to PATH)
 endif
@@ -76,7 +76,7 @@ IMPLIBS := $(foreach m,$(MODULES),$(LIB)/libglim-$(m).dll.a)
 STATICS := $(foreach m,$(MODULES),$(LIB)/libglim-$(m)-s.a)
 
 .DEFAULT_GOAL := all
-.PHONY: all deps clean
+.PHONY: all deps clean distclean
 .DELETE_ON_ERROR:
 .SECONDARY:
 .SECONDEXPANSION:
@@ -84,6 +84,9 @@ STATICS := $(foreach m,$(MODULES),$(LIB)/libglim-$(m)-s.a)
 all: $(DLLS) $(IMPLIBS) $(STATICS)
 
 clean:
+	@$(CMAKE) -E rm -rf "$(BUILD)/dev" "$(BUILD)/release" "$(LIB)" "$(BIN)"
+
+distclean:
 	@$(CMAKE) -E rm -rf "$(BUILD)" "$(LIB)" "$(BIN)"
 
 deps: $(DEPS_STAMP)
