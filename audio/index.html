@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio - GLIM Docs</title>
+  <meta name="description" content="GLIM plays sound through OpenAL.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/audio/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-cloth/" data-slug="bp-cloth">Cloth simulation</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors, angles and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../models/" data-slug="models">3D models</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../shapes/" data-slug="shapes">Shapes and collision</a><a href="../audio/" data-slug="audio" class="current" aria-current="page">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="audio">Audio</h1>
+<p>GLIM plays sound through OpenAL.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Use it for</th>
+<th>How it works</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>gl::AudioDevice</code></td>
+<td>Opening the speakers. Exactly one, created first.</td>
+<td>Owns the OpenAL device and context</td>
+</tr>
+<tr>
+<td><code>gl::Sound</code></td>
+<td>Short effects (clicks, shots, footsteps)</td>
+<td>Decoded fully into memory</td>
+</tr>
+<tr>
+<td><code>gl::Music</code></td>
+<td>Long tracks</td>
+<td>Streamed from disk by a background thread</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">#include "GLIM/Audio.hpp"
+</code></pre>
+<h2 id="quick-start">Quick start<a class="anchor" href="#quick-start" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">gl::AudioDevice audio;                 // first, and keep it alive
+
+gl::Sound click("assets/click.wav");
+gl::Music theme("assets/theme.mp3");
+theme.SetLoop(true);
+theme.SetVolume(0.5f);
+theme.Play();
+
+// later, e.g. in an event handler
+click.Play();
+</code></pre>
+<div class="callout warning"><p class="callout-title">Warning</p>
+<p>Create the <code>AudioDevice</code> <strong>before</strong> any <code>Sound</code> or <code>Music</code> and keep it alive until they are destroyed (declare it first in <code>main</code>). Creating a source with no device throws <code>std::runtime_error</code>, and so does creating a second device.</p>
+</div>
+<h2 id="loading">Loading<a class="anchor" href="#loading" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">gl::Sound shot;
+if (!shot.LoadFromFile("assets/shot.wav")) {
+    // reason is on std::cerr
+}
+</code></pre>
+<p><code>LoadFromFile</code> returns <code>false</code> and prints <code>[AUDIO ERROR] &lt;reason&gt;</code> to <code>std::cerr</code> on failure. It is <code>[[nodiscard]]</code>. The <code>Sound(path)</code> / <code>Music(path)</code> constructors ignore the result, so use the default constructor plus <code>LoadFromFile</code> when you need to check.</p>
+<p>Loading again replaces the previous audio. On failure the object is left empty.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WAV</td>
+<td>Uncompressed PCM, 8 or 16 bit, mono or stereo. Only the <code>data</code> chunk is played, other chunks are skipped.</td>
+</tr>
+<tr>
+<td>MP3</td>
+<td>Decoded with minimp3</td>
+</tr>
+</tbody></table></div>
+<p>The format is detected from the file's first bytes, not the extension. A missing file, an unsupported format (ADPCM, float WAV, ...) or a broken header makes <code>LoadFromFile</code> return <code>false</code>.</p>
+<h2 id="controls">Controls<a class="anchor" href="#controls" aria-label="Link to this section">#</a></h2>
+<p><code>Sound</code> and <code>Music</code> derive from <code>gl::AudioSource</code> and share this interface:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Play()</code></td>
+<td>Start from the beginning</td>
+</tr>
+<tr>
+<td><code>Pause()</code></td>
+<td>Pause at the current position</td>
+</tr>
+<tr>
+<td><code>Resume()</code></td>
+<td>Continue after <code>Pause()</code> (does nothing if not paused)</td>
+</tr>
+<tr>
+<td><code>Stop()</code></td>
+<td>Stop and rewind</td>
+</tr>
+<tr>
+<td><code>SetVolume(float)</code> / <code>GetVolume()</code></td>
+<td><code>1.0</code> full, <code>0</code> silent. Negative values are clamped to <code>0</code>. Values above <code>1</code> may amplify, depending on OpenAL.</td>
+</tr>
+<tr>
+<td><code>SetPitch(float)</code> / <code>GetPitch()</code></td>
+<td>Speed and pitch multiplier, <code>1.0</code> is normal. Clamped to at least <code>0.01</code>.</td>
+</tr>
+<tr>
+<td><code>SetLoop(bool)</code></td>
+<td>Repeat when finished</td>
+</tr>
+<tr>
+<td><code>IsPlaying()</code>, <code>IsPaused()</code>, <code>IsStopped()</code></td>
+<td>State</td>
+</tr>
+</tbody></table></div>
+<h2 id="sound">Sound<a class="anchor" href="#sound" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">gl::Sound shot("assets/shot.wav");
+shot.Play();
+</code></pre>
+<p><code>Sound</code> is movable, so it can live in a <code>std::vector</code> or <code>std::map</code>. Loading into a <code>Sound</code> that is playing stops it first.</p>
+<p>One <code>Sound</code> has one voice: <code>Play()</code> while playing restarts it. For overlapping effects, load the file into several <code>Sound</code> objects and rotate:</p>
+<pre><code class="language-cpp">std::vector&lt;gl::Sound&gt; shots;
+for (int i = 0; i &lt; 8; ++i) shots.emplace_back("assets/shot.wav");
+
+size_t next = 0;
+// on fire:
+shots[next].Play();
+next = (next + 1) % shots.size();
+</code></pre>
+<h2 id="music">Music<a class="anchor" href="#music" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">gl::Music bgm("assets/theme.mp3");
+bgm.SetLoop(true);
+bgm.Play();
+</code></pre>
+<p><code>Music</code> keeps two small buffers and refills them from a background thread, so a long track costs almost no RAM. It can't be copied or moved: create it where it will live (a local in <code>main</code> or a member).</p>
+<p><code>Music::SetLoop</code> restarts the stream from the beginning when it ends. When not looping, the source stops by itself after the last buffer has played.</p>
+<h2 id="changing-audio-devices">Changing audio devices<a class="anchor" href="#changing-audio-devices" aria-label="Link to this section">#</a></h2>
+<p>About once per second <code>AudioDevice</code> checks whether the system default output changed (headphones plugged in, for example). If it did, it reopens the device and recreates all sources, restoring volume, pitch, loop flag and position. Nothing to do on your side.</p>
+<h2 id="member-reference">Member reference<a class="anchor" href="#member-reference" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Members</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AudioDevice</code></td>
+<td><code>AudioDevice()</code> (throws if one exists), <code>static AudioDevice&amp; instance()</code></td>
+</tr>
+<tr>
+<td><code>Sound</code></td>
+<td><code>Sound()</code>, <code>explicit Sound(path)</code>, <code>bool LoadFromFile(path)</code>, <code>Play()</code>, shared controls. Movable.</td>
+</tr>
+<tr>
+<td><code>Music</code></td>
+<td><code>Music()</code>, <code>explicit Music(path)</code>, <code>bool LoadFromFile(path)</code>, <code>Play()</code>, <code>Pause()</code>, <code>Resume()</code>, <code>Stop()</code>, <code>SetLoop(bool)</code>, shared controls. Not movable.</td>
+</tr>
+</tbody></table></div>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../shapes/"><small>Previous</small>Shapes and collision</a><a class="next" href="../widgets/"><small>Next</small>Widgets and clipboard</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#quick-start" data-id="quick-start">Quick start</a><a href="#loading" data-id="loading">Loading</a><a href="#controls" data-id="controls">Controls</a><a href="#sound" data-id="sound">Sound</a><a href="#music" data-id="music">Music</a><a href="#changing-audio-devices" data-id="changing-audio-devices">Changing audio devices</a><a href="#member-reference" data-id="member-reference">Member reference</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>
