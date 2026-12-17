@@ -41,6 +41,7 @@ New to GLIM: read Installation, Your first window and Core concepts, then copy a
 - **VertexArray**: declare the layout once, append vertices, draw. No manual strides or attribute pointers.
 - **Cameras** that produce a view-projection matrix: `Camera2D` (pixel coordinates) and `Camera3D` (first-person style, plug and play).
 - **Textures, cubemaps, render targets, SSBOs** for the common GPU resources.
+- **[3D model loading](models.md)**: Wavefront OBJ files and their MTL materials, parsed into meshes you can upload to a `VertexArray`.
 - **Vectors, colors, clocks, a profiler, shapes with collision tests, audio and a text-input widget.**
 
 ## What GLIM leaves to you

@@ -14,7 +14,7 @@ int main() {
 
     while (window.IsOpen()) {
         while (const std::optional<gl::Event> event = window.PollEvents()) {
-            if (const auto* key = event->getIf<gl::Event::KeyPressed>()) {
+            if (const auto* key = event->GetIf<gl::Event::KeyPressed>()) {
                 if (key->Scancode == gl::Keyboard::Scancode::Escape) {
                     window.Close();
                 }
@@ -42,7 +42,7 @@ It covers installation, a guided first window, every class, an SFML migration ta
 
 ## Why GLIM
 
-- **SFML-shaped.** `PollEvents()`, `getIf<Event::KeyPressed>()`, `Keyboard::IsKeyPressed`, `Clock`, `Vector2f`, `Color`: if you know SFML 3 you already know the shape of the API.
+- **SFML-shaped.** `PollEvents()`, `GetIf<Event::KeyPressed>()`, `Keyboard::IsKeyPressed`, `Clock`, `Vector2f`, `Color`: if you know SFML 3 you already know the shape of the API.
 - **OpenGL stays reachable.** Every GPU object has `GetId()`, and `Window` converts to `GLFWwindow*`. Mix GLIM and raw `gl*` calls freely.
 - **Real 3D, plug and play.** `Mode3D` sets up depth testing and culling, and `Camera3D` is a ready first-person camera.
 - **Fully programmable.** Your own vertex layouts, GLSL shaders (from strings or files), compute shaders, SSBOs, render targets.

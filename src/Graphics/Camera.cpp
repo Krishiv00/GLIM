@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 
 #include "glm/gtc/matrix_transform.hpp"
@@ -15,6 +16,10 @@ static constexpr inline glm::vec3 ToGlm(gl::Vector3f v) noexcept {
 
 using namespace gl;
 
+static Angle RemoveFullTurns(Angle angle) noexcept {
+    return Radians(std::fmod(angle.AsRadians(), Degrees(360.f).AsRadians()));
+}
+
 #pragma region Camera 2D
 
 void Camera2D::updateVpMatrix() {
@@ -24,7 +29,7 @@ void Camera2D::updateVpMatrix() {
 
     glm::mat4 viewMat = glm::translate(glm::mat4(1.f), glm::vec3(ToGlm(halfSize), 0.f));
     viewMat = glm::scale(viewMat, glm::vec3(m_Zoom, m_Zoom, 1.f));
-    viewMat = glm::rotate(viewMat, -m_Rotation, glm::vec3(0.f, 0.f, 1.f));
+    viewMat = glm::rotate(viewMat, -m_Rotation.AsRadians(), glm::vec3(0.f, 0.f, 1.f));
     viewMat = glm::translate(viewMat, glm::vec3(ToGlm(-(m_Position + halfSize)), 0.f));
 
     m_VPMat = projMat * viewMat;
@@ -47,8 +52,8 @@ void Camera2D::Move(Vector2f delta) {
     updateVpMatrix();
 }
 
-void Camera2D::Rotate(float delta) {
-    m_Rotation = std::fmod(m_Rotation + delta, glm::radians(360.f));
+void Camera2D::Rotate(Angle delta) {
+    m_Rotation = RemoveFullTurns(m_Rotation + delta);
 
     updateVpMatrix();
 }
@@ -77,8 +82,8 @@ void Camera2D::SetSize(Vector2f size) {
     updateVpMatrix();
 }
 
-void Camera2D::SetRotation(float rotation) {
-    m_Rotation = std::fmod(rotation, glm::radians(360.f));
+void Camera2D::SetRotation(Angle rotation) {
+    m_Rotation = RemoveFullTurns(rotation);
 
     updateVpMatrix();
 }
@@ -92,16 +97,16 @@ void Camera2D::SetZoom(float zoom) {
 #pragma region Camera 3D
 
 void Camera3D::clampRotation() {
-    m_Rotation.x = std::fmod(m_Rotation.x, glm::radians<float>(360.f));
-    m_Rotation.y = glm::clamp(m_Rotation.y, -MaxPitch, MaxPitch);
+    m_Yaw = RemoveFullTurns(m_Yaw);
+    m_Pitch = std::clamp(m_Pitch, -MaxPitch, MaxPitch);
 }
 
 void Camera3D::updateForward() {
-    const float cos_y = std::cos(m_Rotation.x);
-    const float sin_y = std::sin(m_Rotation.x);
+    const float cos_y = std::cos(m_Yaw.AsRadians());
+    const float sin_y = std::sin(m_Yaw.AsRadians());
 
-    const float cos_p = std::cos(m_Rotation.y);
-    const float sin_p = std::sin(m_Rotation.y);
+    const float cos_p = std::cos(m_Pitch.AsRadians());
+    const float sin_p = std::sin(m_Pitch.AsRadians());
 
     m_Forward = Vector3f(
         cos_y * cos_p, sin_p, sin_y * cos_p
@@ -109,7 +114,7 @@ void Camera3D::updateForward() {
 }
 
 void Camera3D::updateVpMatrix() {
-    const glm::mat4 projectionMat = glm::perspective(m_FOV, m_Aspect, m_Near, m_Far);
+    const glm::mat4 projectionMat = glm::perspective(m_FOV.AsRadians(), m_Aspect, m_Near, m_Far);
 
     const glm::vec3 pos = ToGlm(m_Position);
     const glm::mat4 viewMat = glm::lookAt(pos, pos + ToGlm(m_Forward), ToGlm(Up));
@@ -123,9 +128,10 @@ Camera3D::Camera3D() {
     updateVpMatrix();
 }
 
-Camera3D::Camera3D(Vector3f position, Vector2f rotation) {
+Camera3D::Camera3D(Vector3f position, Angle yaw, Angle pitch) {
     m_Position = position;
-    m_Rotation = rotation;
+    m_Yaw = yaw;
+    m_Pitch = pitch;
 
     clampRotation();
     updateForward();
@@ -138,8 +144,9 @@ void Camera3D::Move(Vector3f delta) {
     updateVpMatrix();
 }
 
-void Camera3D::Rotate(Vector2f delta) {
-    m_Rotation += delta;
+void Camera3D::Rotate(Angle yaw, Angle pitch) {
+    m_Yaw += yaw;
+    m_Pitch += pitch;
 
     clampRotation();
     updateForward();
@@ -152,8 +159,9 @@ void Camera3D::SetPosition(Vector3f position) {
     updateVpMatrix();
 }
 
-void Camera3D::SetRotation(Vector2f rotation) {
-    m_Rotation = rotation;
+void Camera3D::SetRotation(Angle yaw, Angle pitch) {
+    m_Yaw = yaw;
+    m_Pitch = pitch;
 
     clampRotation();
     updateForward();
@@ -166,15 +174,16 @@ void Camera3D::LookAt(Vector3f target) {
 
     const Vector3f d = direction.Normalize();
 
-    m_Rotation = Vector2f(std::atan2(d.z, d.x), std::asin(glm::clamp(d.y, -1.f, 1.f)));
+    m_Yaw = Radians(std::atan2(d.z, d.x));
+    m_Pitch = Radians(std::asin(glm::clamp(d.y, -1.f, 1.f)));
 
     clampRotation();
     updateForward();
     updateVpMatrix();
 }
 
-void Camera3D::SetFov(float fov) {
-    m_FOV = glm::radians<float>(fov);
+void Camera3D::SetFov(Angle fov) {
+    m_FOV = fov;
 
     updateVpMatrix();
 }

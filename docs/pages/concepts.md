@@ -8,7 +8,7 @@ Conventions shared by every class: naming and units, coordinates, ownership, err
 |---|---|
 | Namespace | `gl` for everything. Widgets live in `gl::Widgets`. |
 | Methods | `PascalCase` (`SetVsync`, `PollEvents`, `IsOpen`, `Event::GetIf`) |
-| Angles | **Radians**, except `Camera3D::SetFov`, which takes **degrees** |
+| Angles | Always [`gl::Angle`](math.md#angles), never a raw `float` |
 | Time | Seconds as `float` (`Clock`, `Profiler`) |
 | Colors | `float` channels `0.0` to `1.0` (`gl::Color`) |
 | Window sizes | Pixels, as `Vector2u` |
@@ -18,7 +18,7 @@ Conventions shared by every class: naming and units, coordinates, ownership, err
 | Space | Convention |
 |---|---|
 | 2D (`Camera2D`) | Origin at the **top-left** of the view, **y grows downwards** (like SFML) |
-| 3D (`Camera3D`) | Right-handed, **+Y up**. Yaw `0` looks along **+X**, yaw `-pi/2` along **-Z**. Counter-clockwise triangles are front faces. |
+| 3D (`Camera3D`) | Right-handed, **+Y up**. Yaw `0°` looks along **+X**, yaw `-90°` along **-Z**. Counter-clockwise triangles are front faces. |
 | Texture coordinates | `(0, 0)` is the **bottom-left** of an image. `Texture::LoadFromFile` flips images on load to make this true. |
 
 ## Ownership and lifetime

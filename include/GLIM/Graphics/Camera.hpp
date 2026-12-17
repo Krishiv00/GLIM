@@ -2,6 +2,7 @@
 
 #include "glm/glm.hpp"
 
+#include "GLIM/System/Angle.hpp"
 #include "GLIM/System/Vector2.hpp"
 #include "GLIM/System/Vector3.hpp"
 
@@ -28,7 +29,7 @@ namespace gl {
         Vector2f m_Position{0.f, 0.f};
         Vector2f m_Size{1.f, 1.f};
 
-        float m_Rotation{0.f};
+        Angle m_Rotation;
         float m_Zoom{1.f};
 
     public:
@@ -37,7 +38,7 @@ namespace gl {
 
         void Move(Vector2f delta);
 
-        void Rotate(float delta);
+        void Rotate(Angle delta);
 
         void Zoom(float delta);
 
@@ -47,12 +48,12 @@ namespace gl {
 
         void SetSize(Vector2f size);
 
-        void SetRotation(float rotation);
+        void SetRotation(Angle rotation);
 
         void SetZoom(float zoom);
 
         [[nodiscard]]
-        inline float GetRotation() const noexcept {
+        inline Angle GetRotation() const noexcept {
             return m_Rotation;
         }
 
@@ -79,7 +80,7 @@ namespace gl {
 
     class Camera3D : public Camera {
     public:
-        static constexpr inline const float MaxPitch = glm::radians<float>(89.f);
+        static constexpr inline const Angle MaxPitch = Degrees(89.f);
 
     protected:
         static constexpr inline const Vector3f Up = Vector3f(0.f, 1.f, 0.f);
@@ -89,31 +90,32 @@ namespace gl {
         void updateForward();
         void updateVpMatrix();
 
-        Vector2f m_Rotation{0.f, 0.f};
+        Angle m_Yaw;
+        Angle m_Pitch;
         Vector3f m_Position{0.f, 0.f, 0.f};
 
         Vector3f m_Forward;
 
-        float m_FOV{glm::radians<float>(60.f)};
+        Angle m_FOV{Degrees(60.f)};
         float m_Aspect{1.f};
         float m_Near{0.1f};
         float m_Far{1000.f};
 
     public:
         Camera3D();
-        Camera3D(Vector3f position, Vector2f rotation);
+        Camera3D(Vector3f position, Angle yaw, Angle pitch);
 
         void Move(Vector3f delta);
 
-        void Rotate(Vector2f delta);
+        void Rotate(Angle yaw, Angle pitch);
 
         void SetPosition(Vector3f position);
 
-        void SetRotation(Vector2f rotation);
+        void SetRotation(Angle yaw, Angle pitch);
 
         void LookAt(Vector3f target);
 
-        void SetFov(float fov);
+        void SetFov(Angle fov);
 
         void SetAspect(float aspect);
 
@@ -134,13 +136,18 @@ namespace gl {
         }
 
         [[nodiscard]]
-        inline float GetFov() const noexcept {
+        inline Angle GetFov() const noexcept {
             return m_FOV;
         }
 
         [[nodiscard]]
-        inline Vector2f GetRotation() const noexcept {
-            return m_Rotation;
+        inline Angle GetYaw() const noexcept {
+            return m_Yaw;
+        }
+
+        [[nodiscard]]
+        inline Angle GetPitch() const noexcept {
+            return m_Pitch;
         }
 
         [[nodiscard]]

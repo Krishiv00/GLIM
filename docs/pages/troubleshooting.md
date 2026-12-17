@@ -58,7 +58,7 @@ If you hold a key and the window loses focus (Alt-Tab), the key-release may neve
 
 ## Texture is upside down or white
 
-- **Upside down:** GLIM flips images on load so `v = 0` is the bottom. In 2D, where y points down, your top edge needs `v = 1`. See the quad in [VertexArray](vertex-array.md#common-recipes).
+- **Upside down:** GLIM flips images on load so `v = 0` is the bottom. In 2D, where y points down, your top edge needs `v = 1`. See the quad in [VertexArray](vertex-array.md#examples).
 - **White / black:** the sampler wasn't told its unit (`SetUniform<int>("u_Texture", 0)`), the texture isn't `Bind()`ed, or `LoadFromFile` returned `false`. Always check its return value.
 - **Blurry pixel art / pixelated photos:** `SetSmooth(false)` is the default (nearest). Use `SetSmooth(true)` for smooth filtering.
 

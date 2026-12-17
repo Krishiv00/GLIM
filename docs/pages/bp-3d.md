@@ -24,11 +24,7 @@ A spinning cube sitting in the middle of a floor grid, with a **free-fly camera*
 //   Tab            release / recapture the mouse
 //   Escape         quit
 
-#include <numbers> // for pi
-
 #include "GLIM/Graphics.hpp"
-
-constexpr float HalfPi = std::numbers::pi * 0.5f;
 
 static void AddFace(gl::VertexArray& va, gl::Vector3f a, gl::Vector3f b, gl::Vector3f c, gl::Vector3f d, gl::Color color) {
     for (const gl::Vector3f& p : {a, b, c, a, c, d}) {
@@ -118,11 +114,11 @@ int main() {
     grid.PushLayout<float>(3); // color: vec3
     BuildGrid(grid, 10);
 
-    gl::Camera3D camera(gl::Vector3f(0.f, 1.6f, 4.f), gl::Vector2f(-HalfPi, -0.25f));
-    camera.SetFov(60);
+    gl::Camera3D camera(gl::Vector3f(0.f, 1.6f, 4.f), gl::Degrees(-90.f), gl::Radians(-0.25f));
+    camera.SetFov(gl::Degrees(60.f));
     camera.SetAspect(window.GetAspect());
 
-    constexpr float lookSensitivity = 0.0025f; // radians per pixel
+    constexpr gl::Angle lookSensitivity = gl::Radians(0.0025f); // per pixel
     constexpr float walkSpeed = 4.f; // units per second
     constexpr float sprintSpeed = 12.f;
 
@@ -156,10 +152,10 @@ int main() {
             if (const auto* moved = event->GetIf<gl::Event::MouseMoved>()) {
                 if (window.IsMouseCaptured()) {
                     // mouse right -> turn right, mouse down -> look down
-                    camera.Rotate(gl::Vector2f(
-                        static_cast<float>(moved->Delta.x) * lookSensitivity,
-                        static_cast<float>(-moved->Delta.y) * lookSensitivity
-                    ));
+                    camera.Rotate(
+                        lookSensitivity * static_cast<float>(moved->Delta.x),
+                        lookSensitivity * static_cast<float>(-moved->Delta.y)
+                    );
                 }
             }
 
@@ -213,7 +209,7 @@ int main() {
 
 **Two uniforms.** `u_Camera` is the camera's view-projection matrix (`shader.SetUniform("u_Camera", camera)`). `u_Model` is the object's own transform, built with GLM and sent with `SetUniform<glm::mat4>`. The shader computes `u_Camera * u_Model * position`. The floor uses an identity model matrix; the cube uses translate + rotate.
 
-**Camera setup.** `Camera3D(position, rotation)` takes rotation as `(yaw, pitch)` in radians. Yaw `0` faces **+X**, so `-pi/2` faces **-Z**, which looks at the cube from `z = 4`. `SetAspect` **must** be called with the window's width / height, and again on every resize, or the image is stretched.
+**Camera setup.** `Camera3D(position, yaw, pitch)` takes two [`gl::Angle`](math.md#angles) values. Yaw `0°` faces **+X**, so `-90°` faces **-Z**, which looks at the cube from `z = 4`. `SetAspect` **must** be called with the window's width / height, and again on every resize, or the image is stretched.
 
 **Movement.** `GetForward()` is the full look direction (fly mode). Use `GetFront()` instead for walking on the ground: it is the same direction flattened onto the XZ plane. `GetRight()` is the strafe direction. Directions are summed, normalized (guarded by `LengthSquared() > 0` because `Normalize()` asserts on a zero vector), then scaled by `speed * dt`.
 

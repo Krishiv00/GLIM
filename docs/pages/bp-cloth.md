@@ -14,7 +14,6 @@ A checkered cloth of 2745 points, hung from its two top corners and simulated **
 //
 // Left / right mouse: push away / pull closer.
 
-#include <numbers>
 #include <vector>
 
 #include "GLIM/Graphics.hpp"
@@ -177,8 +176,8 @@ int main() {
 
     gl::VertexArray mesh(gl::PrimitiveType::Triangles);
 
-    gl::Camera3D camera(gl::Vector3f(0.f, 0.f, 4.f), gl::Vector2f(-std::numbers::pi_v<float> *0.5f, 0.f));
-    camera.SetFov(50);
+    gl::Camera3D camera(gl::Vector3f(0.f, 0.f, 4.f), gl::Degrees(-90.f), gl::Degrees(0.f));
+    camera.SetFov(gl::Degrees(50.f));
     camera.SetAspect(window.GetAspect());
 
     shader.SetUniform("u_Camera", camera);

@@ -1,6 +1,6 @@
-# Vectors and colors
+# Vectors, angles and colors
 
-The `Vector2` and `Vector3` types (`Vector2f`, `Vector3i`, and so on) with their operations, plus the `gl::Color` type.
+The `Vector2` and `Vector3` types (`Vector2f`, `Vector3i`, and so on) with their operations, plus the `gl::Angle` and `gl::Color` types.
 
 ```cpp
 #include "GLIM/Graphics.hpp"   // includes System/Vector2.hpp, Vector3.hpp and Graphics/Color.hpp
@@ -84,6 +84,40 @@ glm::mat4 model = glm::translate(glm::mat4(1.f), g);
 ```
 
 There is no `Vector4`. Use `glm::vec4` or four floats.
+
+## Angles
+
+Everything in GLIM that takes or returns an angle uses `gl::Angle`, so the unit is always written where the value is created. It comes with `GLIM/System.hpp` (or `GLIM/System/Angle.hpp`) and works like `sf::Angle`.
+
+```cpp
+using namespace gl::Literals;
+
+gl::Angle a = gl::Degrees(90.f);
+gl::Angle b = gl::Radians(1.5708f);
+gl::Angle c = 45_deg;                  // or 0.5_rad
+
+float deg = a.AsDegrees();             // 90
+float rad = a.AsRadians();             // for std::sin, GLM and shader uniforms
+```
+
+A plain `float` does not convert to an angle, so `camera.SetFov(60.f)` is a compile error. Write `camera.SetFov(gl::Degrees(60.f))`.
+
+| Member | Description |
+|---|---|
+| `Angle()` | Zero |
+| `float AsDegrees()` / `AsRadians()` | The value in that unit |
+| `Angle WrapSigned()` | The same direction in `[-180°, 180°)` |
+| `Angle WrapUnsigned()` | The same direction in `[0°, 360°)` |
+| `+`, `-`, unary `-`, `+=`, `-=` | Between angles |
+| `*`, `/`, `*=`, `/=` | Scale by a `float` |
+| `angle / angle` | Their ratio, a `float` |
+| `==`, `!=`, `<`, `<=`, `>`, `>=` | Compare. `0°` and `360°` are not equal |
+
+GLM functions don't know about `gl::Angle`, so pass them radians:
+
+```cpp
+model = glm::rotate(model, angle.AsRadians(), glm::vec3(0.f, 1.f, 0.f));
+```
 
 ## Color
 

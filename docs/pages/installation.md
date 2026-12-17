@@ -34,7 +34,7 @@ Each module is a separate library, built as a DLL and as a static library: DLLs 
 | Module | Contents | Dev (DLL) | Release (static) |
 |---|---|---|---|
 | `system` | vectors, input, clock, profiler, shapes, clipboard | `-lglim-system` | `-lglim-system-s` |
-| `graphics` | window, shaders, buffers, textures, cameras. **Needs `system`.** | `-lglim-graphics` | `-lglim-graphics-s` |
+| `graphics` | window, shaders, buffers, textures, cameras, model loading. **Needs `system`.** | `-lglim-graphics` | `-lglim-graphics-s` |
 | `audio` | `Sound`, `Music`, `AudioDevice` | `-lglim-audio` | `-lglim-audio-s` |
 | `widgets` | `Textbox`. **Needs `system`.** | `-lglim-widgets` | `-lglim-widgets-s` |
 
@@ -72,7 +72,7 @@ If your code calls OpenGL functions directly (`glViewport`, `glEnable`, `glBlend
 Include with the `GLIM/` prefix:
 
 ```cpp
-#include "GLIM/Graphics.hpp"   // window, shader, vertex array, cameras, textures, plus all of System
+#include "GLIM/Graphics.hpp"   // window, shader, vertex array, cameras, textures, models, plus all of System
 #include "GLIM/Audio.hpp"      // Sound, Music (AudioDevice comes with them)
 #include "GLIM/Widgets/Textbox.hpp"
 ```
