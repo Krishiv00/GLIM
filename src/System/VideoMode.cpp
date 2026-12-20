@@ -1,4 +1,4 @@
-#include "GLIM/Graphics/VideoMode.hpp"
+#include "GLIM/System/VideoMode.hpp"
 
 #include "GL/glew.h"
 #include "GLFW/glfw3.h"

@@ -1,6 +1,8 @@
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <fstream>
 #include <iterator>
 #include <numeric>
@@ -16,6 +18,39 @@ bool detail::ReadFile(const std::filesystem::path& filepath, std::string& conten
     contents.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
 
     return true;
+}
+
+static std::string Lower(std::string text) {
+    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return text;
+}
+
+std::filesystem::path detail::ResolveTexture(const std::filesystem::path& path, const std::filesystem::path& root) {
+    namespace fs = std::filesystem;
+    std::error_code error;
+
+    if (path.empty() || fs::is_regular_file(path, error)) return path;
+
+    const std::string name = Lower(path.filename().string());
+    const std::string stem = Lower(path.stem().string());
+
+    static const char* formats[]{".png", ".jpg", ".jpeg", ".tga", ".bmp"};
+    fs::path stemMatch;
+
+    int visited = 0;
+    for (fs::recursive_directory_iterator it(root.empty() ? fs::path(".") : root, fs::directory_options::skip_permission_denied, error), end; !error && it != end && visited < 20000; it.increment(error), ++visited) {
+        if (!it->is_regular_file(error)) continue;
+
+        if (Lower(it->path().filename().string()) == name) return it->path();
+
+        if (stemMatch.empty() && Lower(it->path().stem().string()) == stem) {
+            const std::string extension = Lower(it->path().extension().string());
+            if (std::find(std::begin(formats), std::end(formats), extension) != std::end(formats)) stemMatch = it->path();
+        }
+    }
+
+    if (stemMatch.empty()) std::fprintf(stderr, "[MODEL WARNING] texture %s not found near the model\n", path.string().c_str());
+    return stemMatch;
 }
 
 Vector3f detail::FaceNormal(const std::vector<Vector3f>& polygon) {

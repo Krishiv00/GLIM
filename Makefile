@@ -45,7 +45,7 @@ NEEDS_graphics := system
 NEEDS_audio :=
 NEEDS_widgets := system
 
-SYSLIBS_system :=
+SYSLIBS_system := -lopengl32 -lgdi32
 SYSLIBS_graphics := -lopengl32 -lgdi32
 SYSLIBS_audio := -lwinmm -lole32 -luuid -lavrt -lpthread
 SYSLIBS_widgets :=
@@ -57,9 +57,9 @@ DEPS_DIR := $(BUILD)/deps
 
 DEPS_STAMP := $(DEPS_DIR)/.stamp
 
-THIRD_LIB_graphics := $(DEPS_DIR)/graphics-deps.a
+THIRD_LIB_system := $(DEPS_DIR)/graphics-deps.a
 THIRD_LIB_audio := $(DEPS_DIR)/audio-deps.a
-DEPS_LIBS := $(THIRD_LIB_graphics) $(THIRD_LIB_audio)
+DEPS_LIBS := $(THIRD_LIB_system) $(THIRD_LIB_audio)
 
 rwildcard = $(foreach d,$(wildcard $(1:=/*)),$(call rwildcard,$d,$2) $(filter $(subst *,%,$2),$d))
 

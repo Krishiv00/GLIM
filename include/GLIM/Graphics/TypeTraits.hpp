@@ -6,7 +6,7 @@
 #include "glm/glm.hpp"
 #include "glm/gtc/type_ptr.hpp"
 
-#include "GLIM/Graphics/Color.hpp"
+#include "GLIM/System/Color.hpp"
 #include "GLIM/System/Vector2.hpp"
 #include "GLIM/System/Vector3.hpp"
 

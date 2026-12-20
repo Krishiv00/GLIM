@@ -3,7 +3,7 @@
 The `Vector2` and `Vector3` types (`Vector2f`, `Vector3i`, and so on) with their operations, plus the `gl::Angle` and `gl::Color` types.
 
 ```cpp
-#include "GLIM/Graphics.hpp"   // includes System/Vector2.hpp, Vector3.hpp and Graphics/Color.hpp
+#include "GLIM/System.hpp"   // includes System/Vector2.hpp, Vector3.hpp, Angle.hpp and Color.hpp
 ```
 
 ## Vector2 and Vector3

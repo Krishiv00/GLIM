@@ -8,8 +8,8 @@
 #include "GL/glew.h"
 #include "GLFW/glfw3.h"
 
-#include "GLIM/Graphics/Color.hpp"
-#include "GLIM/Graphics/VideoMode.hpp"
+#include "GLIM/System/Color.hpp"
+#include "GLIM/System/VideoMode.hpp"
 #include "GLIM/System/Event.hpp"
 
 #include "GLIM/System/Vector2.hpp"

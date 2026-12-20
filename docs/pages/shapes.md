@@ -3,7 +3,7 @@
 Simple 2D and 3D shapes with an `Intersects()` function for every pair that makes sense. They are plain data structs: nothing is drawn and they don't have to match what you render. Use them for collision, hit tests and picking.
 
 ```cpp
-#include "GLIM/Graphics.hpp"   // includes System/Shapes.hpp
+#include "GLIM/System.hpp"   // includes System/Shapes.hpp
 ```
 
 ```cpp

@@ -159,7 +159,7 @@ static std::filesystem::path ReadMap(std::string_view line, const std::filesyste
 
     std::replace(name.begin(), name.end(), '\\', '/');
 
-    return (folder / std::filesystem::path(name)).lexically_normal();
+    return detail::ResolveTexture((folder / std::filesystem::path(name)).lexically_normal(), folder);
 }
 
 static void LoadMaterials(

@@ -3,7 +3,7 @@
 `gl::Window` creates the OS window and the OpenGL context, runs the event queue and presents frames.
 
 ```cpp
-#include "GLIM/Graphics.hpp"   // Window.hpp, Color.hpp and VideoMode.hpp come with it
+#include "GLIM/System.hpp"   // Window.hpp, Event.hpp, Color.hpp and VideoMode.hpp come with it (GLIM/Graphics.hpp includes it too)
 ```
 
 ## Creating a window

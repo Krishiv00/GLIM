@@ -1,10 +1,12 @@
 # Textures
 
-GLIM has three texture classes, each for a different job:
+GLIM has these texture classes, each for a different job:
 
 | Class | Use it for |
 |---|---|
-| `gl::Texture` | An image loaded from a file, sampled in shaders as `sampler2D` |
+| `gl::Image` | Pixels in CPU memory: load, resize, convert, then upload |
+| `gl::Texture` | An image loaded from a file or an `Image`, sampled in shaders as `sampler2D` |
+| `gl::TextureArray` | Many same-sized images in one texture, sampled as `sampler2DArray` |
 | `gl::GpuTexture` | A writable floating-point image for [compute shaders](ssbo-compute.md) |
 | `gl::CubemapTexture` | A cube map (skybox, reflections) loaded from a single image |
 
@@ -191,4 +193,75 @@ uniform samplerCube u_Skybox;
 | `void SetSmooth(bool)` | Linear vs nearest (no mipmaps) |
 | `unsigned int GetId() const` | |
 
-All three classes are move-only.
+## Image
+
+Pixels held in CPU memory, 1 to 4 channels of 8 bits. Rows start at the **bottom**, like OpenGL.
+
+```cpp
+gl::Image image;
+if (!image.LoadFromFile("assets/crate.png")) return 1;   // flip = true by default
+
+image.Convert(4);          // to RGBA
+image.Resize(512, 512);    // bilinear
+
+gl::Texture texture(0);
+(void)texture.LoadFromImage(image);
+```
+
+| Member | Description |
+|---|---|
+| `bool LoadFromFile(path, bool flip = true)` | `[[nodiscard]]`. `[IMAGE ERROR]` on `std::cerr` on failure |
+| `void Create(width, height, channels = 4, value = 0)` | Filled with `value` |
+| `void Resize(width, height)` | Bilinear |
+| `void Convert(unsigned int channels)` | Gray expands to RGB, missing alpha is opaque |
+| `Empty()`, `GetWidth()`, `GetHeight()`, `GetChannels()`, `GetData()` | Raw pixels are row-major |
+
+## TextureArray
+
+Many images of one size stored as the layers of one texture, so a shader picks a layer by index. This is the way to give every material in a scene its own texture without a binding per texture.
+
+```cpp
+gl::TextureArray textures(3);                       // texture unit 3
+if (!textures.Create(1024, 1024, 16)) return 1;     // 16 layers, RGBA8
+
+textures.SetLayerFromFile(0, "assets/brick.png");   // converted and resized to 1024x1024
+textures.SetLayer(1, image);
+
+textures.Bind();
+shader.SetUniform<int>("u_Textures", 3);
+```
+
+```glsl
+uniform sampler2DArray u_Textures;
+// vec4 color = texture(u_Textures, vec3(uv, layer));
+```
+
+| Member | Description |
+|---|---|
+| `TextureArray()` / `TextureArray(unsigned int binding)` | Texture unit |
+| `bool Create(width, height, layers, bool mipmaps = false)` | `[[nodiscard]]`. Layers start transparent |
+| `bool SetLayer(layer, Image)` | Converted to RGBA and resized to fit. `false` for a bad layer or empty image |
+| `bool SetLayerFromFile(layer, path)` | `[[nodiscard]]` |
+| `void Bind() const` | |
+| `void SetSmooth(bool)`, `void SetRepeated(bool)` | Linear and repeat by default |
+| `GetId()`, `GetWidth()`, `GetHeight()`, `GetLayers()`, `GetBinding()` | |
+
+## Bindless handles
+
+`Texture` and `TextureArray` can be sampled without a texture unit through `ARB_bindless_texture`. It is not on every GPU, so check first.
+
+```cpp
+if (gl::Texture::IsBindlessSupported()) {
+    texture.SetSmooth(true);                           // set sampler state first, it locks
+    std::uint64_t handle = texture.GetBindlessHandle();  // made resident, 0 on failure
+    // upload the handle in a buffer and read it as a sampler2D (needs #extension GL_ARB_bindless_texture : require)
+}
+```
+
+| Member | Description |
+|---|---|
+| `static bool IsBindlessSupported()` | |
+| `std::uint64_t GetBindlessHandle()` | Created and made resident on the first call, then cached |
+| `void ReleaseBindless()` | Made non-resident. Done automatically on destruction or reload |
+
+All texture classes are move-only.

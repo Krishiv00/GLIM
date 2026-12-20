@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include "GLIM/Graphics/Window.hpp"
+#include "GLIM/System/Window.hpp"
 #include "GLIM/System/Input.hpp"
 
 using namespace gl;

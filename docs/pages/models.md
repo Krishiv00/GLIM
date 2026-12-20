@@ -93,7 +93,7 @@ Texture maps are stored as `std::filesystem::path`, empty if the material doesn'
 | `NormalMap` | `norm` |
 | `RoughnessMap`, `MetallicMap` | `map_Pr`, `map_Pm` |
 
-Paths are resolved against the `.mtl` file's folder. Map options such as `-s` or `-bm` are skipped, not stored.
+Paths are resolved against the `.mtl` file's folder. If the file is not there (absolute paths from another machine, different letter case, another image extension), the loader searches the folder tree below it. A map that can't be found is empty and `[MODEL WARNING]` is printed, so any non-empty map path points to a file that exists. Map options such as `-s` or `-bm` are skipped, not stored.
 
 > [!NOTE]
 > Texture images are **not** loaded for you. Load the ones you need into [`gl::Texture`](textures.md) objects. Both OBJ coordinates and GLIM textures put `(0, 0)` at the bottom-left, so no flipping is needed.
