@@ -13,15 +13,15 @@ namespace gl {
     namespace detail {
         bool IsBindlessSupported();
 
-        std::uint64_t MakeBindless(unsigned int texture, std::uint64_t& handle);
-        void DropBindless(std::uint64_t& handle);
+        uint64_t MakeBindless(unsigned int texture, uint64_t& handle);
+        void DropBindless(uint64_t& handle);
     }
 
     class Texture {
     private:
         unsigned int m_Handle{0u};
         unsigned int m_Binding{0u};
-        std::uint64_t m_Bindless{0u};
+        uint64_t m_Bindless{0u};
 
     public:
         ~Texture();
@@ -69,7 +69,7 @@ namespace gl {
         void SetRepeated(bool repeated);
 
         [[nodiscard]]
-        std::uint64_t GetBindlessHandle();
+        uint64_t GetBindlessHandle();
 
         void ReleaseBindless();
 
@@ -198,7 +198,7 @@ namespace gl {
         unsigned int m_Height{0u};
         unsigned int m_Layers{0u};
         bool m_Mipmaps{false};
-        std::uint64_t m_Bindless{0u};
+        uint64_t m_Bindless{0u};
 
     public:
         ~TextureArray();
@@ -251,7 +251,7 @@ namespace gl {
         void SetRepeated(bool repeated);
 
         [[nodiscard]]
-        std::uint64_t GetBindlessHandle();
+        uint64_t GetBindlessHandle();
 
         void ReleaseBindless();
 

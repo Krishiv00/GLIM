@@ -32,6 +32,8 @@ GLIM objects own their GPU resources and release them in the destructor.
 | `Shader`, `ComputeShader` | no | yes |
 | `Texture`, `GpuTexture`, `CubemapTexture`, `TextureArray` | no | yes |
 | `RenderTarget`, `SSBO` | no | yes |
+| `TextRenderer` | no | yes |
+| `Font` (CPU data only) | yes | yes |
 | `Sound` | no | yes |
 | `Music`, `AudioDevice` | no | no |
 
@@ -48,6 +50,7 @@ GLIM objects own their GPU resources and release them in the destructor.
 | Shader file can't be opened | `false`, `[SHADER ERROR]` on `std::cerr` |
 | Shader fails to compile or link | `false`, log on `std::cerr`. A shader that was already loaded stays as it was. |
 | `Texture` / `CubemapTexture::LoadFromFile` fails | `false`, `[TEXTURE ERROR]` on `std::cerr` |
+| `Font::LoadFromFile` / `LoadFromMemory` fails | `false`, `[FONT ERROR]` on `std::cerr` |
 | `Image::LoadFromFile` fails | `false`, `[IMAGE ERROR]` on `std::cerr` |
 | `Sound` / `Music::LoadFromFile` fails (missing file, unsupported format) | `false`, `[AUDIO ERROR]` on `std::cerr` |
 | `RenderTarget::Create` fails | `false` |

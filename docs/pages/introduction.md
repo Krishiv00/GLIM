@@ -1,6 +1,6 @@
 # GLIM Documentation
 
-GLIM is a C++20 framework that wraps the repetitive parts of OpenGL (windows, shaders, buffers, textures, cameras, input) in small objects with an [SFML-style](from-sfml.md) API. It does **not** hide OpenGL: every object exposes its raw handle, so GLIM and plain `gl*` calls mix freely.
+GLIM is a C++20 framework that wraps the repetitive parts of OpenGL (windows, shaders, buffers, textures, text, cameras, input) in small objects with an [SFML-style](from-sfml.md) API. It does **not** hide OpenGL: every object exposes its raw handle, so GLIM and plain `gl*` calls mix freely.
 
 ```cpp
 #include "GLIM/Graphics.hpp"
@@ -41,6 +41,7 @@ New to GLIM: read Installation, Your first window and Core concepts, then copy a
 - **VertexArray**: declare the layout once, append vertices, draw. No manual strides or attribute pointers.
 - **Cameras** that produce a view-projection matrix: `Camera2D` (pixel coordinates) and `Camera3D` (first-person style, plug and play).
 - **Textures, cubemaps, render targets, SSBOs** for the common GPU resources.
+- **[Text](text.md)**: TrueType [fonts](font.md) drawn on the GPU, sharp at any size, with wrapping and alignment.
 - **[3D model loading](models.md)**: Wavefront OBJ files and their MTL materials, parsed into meshes you can upload to a `VertexArray`.
 - **Vectors, colors, clocks, a profiler, shapes with collision tests, audio and a text-input widget.**
 
@@ -50,7 +51,7 @@ Not wrapped, but available through plain OpenGL:
 
 - It is not a scene graph, renderer or engine. You decide what to draw and in what order.
 - There is no `Drawable` / `draw()` model like SFML. You bind a shader, set uniforms and draw a `VertexArray`.
-- There is no text or font rendering and no GUI toolkit. The [Textbox widget](widgets.md) only handles input logic.
+- There is no GUI toolkit. The [Textbox widget](widgets.md) only handles input logic, you draw it yourself.
 - One window per program.
 
 ## Conventions used in these docs

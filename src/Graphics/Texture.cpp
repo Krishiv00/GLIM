@@ -18,7 +18,7 @@ bool detail::IsBindlessSupported() {
     return GLEW_ARB_bindless_texture != 0;
 }
 
-std::uint64_t detail::MakeBindless(unsigned int texture, std::uint64_t& handle) {
+uint64_t detail::MakeBindless(unsigned int texture, uint64_t& handle) {
     if (handle) return handle;
 
     if (!IsBindlessSupported()) {
@@ -32,7 +32,7 @@ std::uint64_t detail::MakeBindless(unsigned int texture, std::uint64_t& handle) 
     return handle;
 }
 
-void detail::DropBindless(std::uint64_t& handle) {
+void detail::DropBindless(uint64_t& handle) {
     if (!handle) return;
 
     if (glIsTextureHandleResidentARB(handle)) glMakeTextureHandleNonResidentARB(handle);
@@ -106,7 +106,7 @@ bool Texture::LoadFromImage(const Image& image) {
     return true;
 }
 
-std::uint64_t Texture::GetBindlessHandle() {
+uint64_t Texture::GetBindlessHandle() {
     assert(m_Handle && "texture has not been loaded yet");
     return detail::MakeBindless(m_Handle, m_Bindless);
 }
@@ -358,7 +358,7 @@ void TextureArray::SetRepeated(bool repeated) {
     glTextureParameteri(m_Handle, GL_TEXTURE_WRAP_T, wrapMode);
 }
 
-std::uint64_t TextureArray::GetBindlessHandle() {
+uint64_t TextureArray::GetBindlessHandle() {
     assert(m_Handle && "texture array has not been created yet");
     return detail::MakeBindless(m_Handle, m_Bindless);
 }

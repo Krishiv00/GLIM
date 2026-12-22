@@ -238,7 +238,7 @@ namespace {
     struct Key {
         int V, T, N;
         int Smoothing;
-        std::uint32_t Face;
+        uint32_t Face;
 
         bool operator==(const Key&) const = default;
     };
@@ -261,7 +261,7 @@ namespace {
     struct Group {
         std::string Name;
         int Material;
-        std::vector<std::uint32_t> Indices;
+        std::vector<uint32_t> Indices;
     };
 }
 
@@ -308,17 +308,17 @@ bool detail::LoadObj(const std::filesystem::path& filepath, std::vector<Model::M
 
     std::vector<Group> groups;
     std::vector<Model::Vertex> pool;
-    std::unordered_map<Key, std::uint32_t, KeyHash> lookup;
+    std::unordered_map<Key, uint32_t, KeyHash> lookup;
 
     std::string object, group;
     int material = -1, smoothing = 0;
     int current = -1;
 
-    std::uint32_t faceCount = 0, skipped = 0;
+    uint32_t faceCount = 0, skipped = 0;
 
     std::vector<Corner> corners;
     std::vector<Vector3f> polygon;
-    std::vector<std::uint32_t> triangles, ids;
+    std::vector<uint32_t> triangles, ids;
 
     ForEachLine(contents, [&](std::string_view line) {
         const std::string_view key = Next(line);
@@ -416,7 +416,7 @@ bool detail::LoadObj(const std::filesystem::path& filepath, std::vector<Model::M
             }
 
             const Vector3f flat = FaceNormal(polygon);
-            const std::uint32_t face = ++faceCount;
+            const uint32_t face = ++faceCount;
 
             ids.resize(corners.size());
 
@@ -427,7 +427,7 @@ bool detail::LoadObj(const std::filesystem::path& filepath, std::vector<Model::M
                 const bool isFlat = !hasNormal && smoothing == 0;
 
                 const Key vertexKey{corner.V, corner.T, corner.N, hasNormal ? 0 : smoothing, isFlat ? face : 0u};
-                const auto [it, added] = lookup.try_emplace(vertexKey, static_cast<std::uint32_t>(pool.size()));
+                const auto [it, added] = lookup.try_emplace(vertexKey, static_cast<uint32_t>(pool.size()));
 
                 if (added) {
                     Model::Vertex vertex;
@@ -441,7 +441,7 @@ bool detail::LoadObj(const std::filesystem::path& filepath, std::vector<Model::M
                 ids[i] = it->second;
             }
 
-            for (const std::uint32_t index : triangles) groups[current].Indices.push_back(ids[index]);
+            for (const uint32_t index : triangles) groups[current].Indices.push_back(ids[index]);
         }
         });
 
@@ -449,7 +449,7 @@ bool detail::LoadObj(const std::filesystem::path& filepath, std::vector<Model::M
         std::cerr << "[MODEL WARNING] skipped " << skipped << " invalid faces in " << filepath.string() << std::endl;
     }
 
-    std::vector<std::uint32_t> all;
+    std::vector<uint32_t> all;
 
     for (const Group& g : groups) all.insert(all.end(), g.Indices.begin(), g.Indices.end());
 
@@ -460,8 +460,8 @@ bool detail::LoadObj(const std::filesystem::path& filepath, std::vector<Model::M
 
     GenerateNormals(pool, all);
 
-    std::vector<std::uint32_t> remap(pool.size(), UINT32_MAX);
-    std::vector<std::uint32_t> touched;
+    std::vector<uint32_t> remap(pool.size(), UINT32_MAX);
+    std::vector<uint32_t> touched;
 
     for (Group& g : groups) {
         if (g.Indices.empty()) continue;
@@ -473,9 +473,9 @@ bool detail::LoadObj(const std::filesystem::path& filepath, std::vector<Model::M
 
         touched.clear();
 
-        for (const std::uint32_t index : g.Indices) {
+        for (const uint32_t index : g.Indices) {
             if (remap[index] == UINT32_MAX) {
-                remap[index] = static_cast<std::uint32_t>(mesh.Vertices.size());
+                remap[index] = static_cast<uint32_t>(mesh.Vertices.size());
                 mesh.Vertices.push_back(pool[index]);
                 touched.push_back(index);
             }
@@ -483,7 +483,7 @@ bool detail::LoadObj(const std::filesystem::path& filepath, std::vector<Model::M
             mesh.Indices.push_back(remap[index]);
         }
 
-        for (const std::uint32_t index : touched) remap[index] = UINT32_MAX;
+        for (const uint32_t index : touched) remap[index] = UINT32_MAX;
     }
 
     return true;

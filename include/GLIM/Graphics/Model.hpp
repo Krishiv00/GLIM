@@ -38,7 +38,7 @@ namespace gl {
         struct Mesh {
             std::string Name;
             std::vector<Vertex> Vertices;
-            std::vector<std::uint32_t> Indices;
+            std::vector<uint32_t> Indices;
             int MaterialIndex{-1};
         };
 

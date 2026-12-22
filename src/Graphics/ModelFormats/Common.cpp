@@ -75,14 +75,14 @@ static float Cross2(Vector2f a, Vector2f b, Vector2f c) {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 }
 
-void detail::Triangulate(const std::vector<Vector3f>& polygon, std::vector<std::uint32_t>& triangles) {
-    const std::uint32_t count = static_cast<std::uint32_t>(polygon.size());
+void detail::Triangulate(const std::vector<Vector3f>& polygon, std::vector<uint32_t>& triangles) {
+    const uint32_t count = static_cast<uint32_t>(polygon.size());
     if (count < 3) return;
 
     const Vector3f normal = FaceNormal(polygon);
 
     if (count == 3 || normal.LengthSquared() == 0.f) {
-        for (std::uint32_t i = 1; i + 1 < count; ++i) {
+        for (uint32_t i = 1; i + 1 < count; ++i) {
             triangles.insert(triangles.end(), {0u, i, i + 1});
         }
 
@@ -95,24 +95,24 @@ void detail::Triangulate(const std::vector<Vector3f>& polygon, std::vector<std::
     const Vector3f bitangent = normal.Cross(tangent);
 
     std::vector<Vector2f> flat(count);
-    for (std::uint32_t i = 0; i < count; ++i) {
+    for (uint32_t i = 0; i < count; ++i) {
         flat[i] = Vector2f(polygon[i].Dot(tangent), polygon[i].Dot(bitangent));
     }
 
-    std::vector<std::uint32_t> ring(count);
+    std::vector<uint32_t> ring(count);
     std::iota(ring.begin(), ring.end(), 0u);
 
     std::size_t at = 0, misses = 0;
 
     while (ring.size() > 3) {
         const std::size_t size = ring.size();
-        const std::uint32_t prev = ring[(at + size - 1) % size], cur = ring[at], next = ring[(at + 1) % size];
+        const uint32_t prev = ring[(at + size - 1) % size], cur = ring[at], next = ring[(at + 1) % size];
 
         const Vector2f a = flat[prev], b = flat[cur], c = flat[next];
         bool ear = Cross2(a, b, c) >= 0.f;
 
         for (std::size_t i = 0; ear && i < size; ++i) {
-            const std::uint32_t other = ring[i];
+            const uint32_t other = ring[i];
             if (other == prev || other == cur || other == next) continue;
 
             const Vector2f p = flat[other];
@@ -138,11 +138,11 @@ void detail::Triangulate(const std::vector<Vector3f>& polygon, std::vector<std::
     triangles.insert(triangles.end(), {ring[0], ring[1], ring[2]});
 }
 
-void detail::GenerateNormals(std::vector<Model::Vertex>& vertices, const std::vector<std::uint32_t>& indices) {
+void detail::GenerateNormals(std::vector<Model::Vertex>& vertices, const std::vector<uint32_t>& indices) {
     std::vector<Vector3f> sums(vertices.size());
 
     for (std::size_t i = 0; i + 2 < indices.size(); i += 3) {
-        const std::uint32_t id[3]{indices[i], indices[i + 1], indices[i + 2]};
+        const uint32_t id[3]{indices[i], indices[i + 1], indices[i + 2]};
         const Vector3f p[3]{vertices[id[0]].Position, vertices[id[1]].Position, vertices[id[2]].Position};
 
         const Vector3f cross = (p[1] - p[0]).Cross(p[2] - p[0]);

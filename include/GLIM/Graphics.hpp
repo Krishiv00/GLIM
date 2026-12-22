@@ -8,4 +8,6 @@
 #include "GLIM/Graphics/Texture.hpp"
 #include "GLIM/Graphics/VertexArray.hpp"
 #include "GLIM/Graphics/SSBO.hpp"
+#include "GLIM/Graphics/Font.hpp"
+#include "GLIM/Graphics/TextRenderer.hpp"
 #include "GLIM/System.hpp"

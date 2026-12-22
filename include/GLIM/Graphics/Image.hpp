@@ -11,7 +11,7 @@ namespace gl {
         unsigned int m_Height{0u};
         unsigned int m_Channels{0u};
 
-        std::vector<std::uint8_t> m_Pixels;
+        std::vector<uint8_t> m_Pixels;
 
     public:
         Image() = default;
@@ -19,7 +19,7 @@ namespace gl {
         [[nodiscard]]
         bool LoadFromFile(const std::filesystem::path& filepath, bool flip = true);
 
-        void Create(unsigned int width, unsigned int height, unsigned int channels = 4u, std::uint8_t value = 0u);
+        void Create(unsigned int width, unsigned int height, unsigned int channels = 4u, uint8_t value = 0u);
 
         void Resize(unsigned int width, unsigned int height);
 
@@ -46,12 +46,12 @@ namespace gl {
         }
 
         [[nodiscard]]
-        inline const std::uint8_t* GetData() const noexcept {
+        inline const uint8_t* GetData() const noexcept {
             return m_Pixels.data();
         }
 
         [[nodiscard]]
-        inline std::uint8_t* GetData() noexcept {
+        inline uint8_t* GetData() noexcept {
             return m_Pixels.data();
         }
     };

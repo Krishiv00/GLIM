@@ -14,7 +14,7 @@ bool Image::LoadFromFile(const std::filesystem::path& filepath, bool flip) {
     stbi_set_flip_vertically_on_load(flip);
 
     int w, h, nc;
-    std::uint8_t* data = stbi_load(filepath.string().c_str(), &w, &h, &nc, 0);
+    uint8_t* data = stbi_load(filepath.string().c_str(), &w, &h, &nc, 0);
 
     if (!data) {
         std::cerr << "[IMAGE ERROR] failed to load " << filepath.string() << ": " << stbi_failure_reason() << std::endl;
@@ -32,7 +32,7 @@ bool Image::LoadFromFile(const std::filesystem::path& filepath, bool flip) {
     return true;
 }
 
-void Image::Create(unsigned int width, unsigned int height, unsigned int channels, std::uint8_t value) {
+void Image::Create(unsigned int width, unsigned int height, unsigned int channels, uint8_t value) {
     assert(channels >= 1u && channels <= 4u && "an image has 1 to 4 channels");
 
     m_Width = width;
@@ -46,7 +46,7 @@ void Image::Resize(unsigned int width, unsigned int height) {
     if (m_Pixels.empty() || width == 0u || height == 0u) return;
     if (width == m_Width && height == m_Height) return;
 
-    std::vector<std::uint8_t> resized(static_cast<std::size_t>(width) * height * m_Channels);
+    std::vector<uint8_t> resized(static_cast<std::size_t>(width) * height * m_Channels);
 
     const float scaleX = static_cast<float>(m_Width) / width;
     const float scaleY = static_cast<float>(m_Height) / height;
@@ -71,7 +71,7 @@ void Image::Resize(unsigned int width, unsigned int height) {
                 const float top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * tx;
                 const float bottom = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * tx;
 
-                resized[(static_cast<std::size_t>(y) * width + x) * m_Channels + c] = static_cast<std::uint8_t>(top + (bottom - top) * ty + 0.5f);
+                resized[(static_cast<std::size_t>(y) * width + x) * m_Channels + c] = static_cast<uint8_t>(top + (bottom - top) * ty + 0.5f);
             }
         }
     }
@@ -86,11 +86,11 @@ void Image::Convert(unsigned int channels) {
 
     if (m_Pixels.empty() || channels == m_Channels) return;
 
-    std::vector<std::uint8_t> converted(static_cast<std::size_t>(m_Width) * m_Height * channels);
+    std::vector<uint8_t> converted(static_cast<std::size_t>(m_Width) * m_Height * channels);
 
     for (std::size_t i = 0, count = static_cast<std::size_t>(m_Width) * m_Height; i < count; ++i) {
-        const std::uint8_t* src = &m_Pixels[i * m_Channels];
-        std::uint8_t* dst = &converted[i * channels];
+        const uint8_t* src = &m_Pixels[i * m_Channels];
+        uint8_t* dst = &converted[i * channels];
 
         const bool gray = m_Channels <= 2u;
         const bool grayAlpha = m_Channels == 2u;

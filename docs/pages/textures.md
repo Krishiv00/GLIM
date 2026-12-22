@@ -253,7 +253,7 @@ uniform sampler2DArray u_Textures;
 ```cpp
 if (gl::Texture::IsBindlessSupported()) {
     texture.SetSmooth(true);                           // set sampler state first, it locks
-    std::uint64_t handle = texture.GetBindlessHandle();  // made resident, 0 on failure
+    uint64_t handle = texture.GetBindlessHandle();  // made resident, 0 on failure
     // upload the handle in a buffer and read it as a sampler2D (needs #extension GL_ARB_bindless_texture : require)
 }
 ```
@@ -261,7 +261,7 @@ if (gl::Texture::IsBindlessSupported()) {
 | Member | Description |
 |---|---|
 | `static bool IsBindlessSupported()` | |
-| `std::uint64_t GetBindlessHandle()` | Created and made resident on the first call, then cached |
+| `uint64_t GetBindlessHandle()` | Created and made resident on the first call, then cached |
 | `void ReleaseBindless()` | Made non-resident. Done automatically on destruction or reload |
 
 All texture classes are move-only.

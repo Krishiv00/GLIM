@@ -15,6 +15,6 @@ namespace gl::detail {
 
     Vector3f FaceNormal(const std::vector<Vector3f>& polygon);
 
-    void Triangulate(const std::vector<Vector3f>& polygon, std::vector<std::uint32_t>& triangles);
-    void GenerateNormals(std::vector<Model::Vertex>& vertices, const std::vector<std::uint32_t>& indices);
+    void Triangulate(const std::vector<Vector3f>& polygon, std::vector<uint32_t>& triangles);
+    void GenerateNormals(std::vector<Model::Vertex>& vertices, const std::vector<uint32_t>& indices);
 }

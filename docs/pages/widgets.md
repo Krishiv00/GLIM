@@ -68,7 +68,79 @@ textbox.HandleEvent(*event);
 | `void Paste(const std::string&)` | Insert text at the cursor (replaces a selection) |
 | `void Clear()` | Remove all text |
 
-The box has no drawing. Render the text, caret and selection yourself from `GetString()`, `GetCursorPosition()` and `GetSelection()`.
+### Drawing a textbox
+
+The box has no drawing. Render the string with [`TextRenderer`](text.md), and draw the caret and selection yourself from `GetCursorPosition()` and `GetSelection()`. This program draws the text, a caret and an underline below the selection:
+
+```cpp
+#include "GLIM/Graphics.hpp"
+#include "GLIM/Widgets/Textbox.hpp"
+
+int main() {
+    gl::Window window(800, 200, "Textbox", gl::Mode::Mode2D);
+
+    gl::TextRenderer text;
+    gl::Font font;
+    if (!text.Create() || !font.LoadFromFile("C:/Windows/Fonts/segoeui.ttf")) return 1;
+
+    gl::Shader lineShader(
+        R"(
+            #version 460 core
+            layout(location = 0) in vec2 a_Position;
+            uniform mat4 u_Camera;
+            void main() { gl_Position = u_Camera * vec4(a_Position, 0.0, 1.0); }
+        )",
+        R"(
+            #version 460 core
+            out vec4 FragColor;
+            void main() { FragColor = vec4(1.0); }
+        )"
+    );
+
+    gl::VertexArray lines(gl::PrimitiveType::Lines);
+    lines.PushLayout<float>(2);
+
+    gl::Camera2D camera({0.f, 0.f}, {800.f, 200.f});
+    gl::Widgets::Textbox textbox;
+
+    const gl::Vector2f position{20.f, 60.f};
+    const gl::TextStyle style{.Size = 35.f};
+
+    while (window.IsOpen()) {
+        while (const auto event = window.PollEvents()) {
+            textbox.HandleEvent(*event);
+        }
+
+        const std::string& content = textbox.GetString();
+
+        const gl::Vector2f caret = text.GetCaretPosition(font, content, textbox.GetCursorPosition(), position, style);
+        const float height = font.GetLineHeight(style.Size);
+
+        lines.Clear();
+        lines.Append(caret.x, caret.y, caret.x, caret.y + height);
+
+        const auto [start, end] = textbox.GetSelection();
+
+        if (start != end) {
+            const gl::Vector2f from = text.GetCaretPosition(font, content, start, position, style);
+            const gl::Vector2f to = text.GetCaretPosition(font, content, end, position, style);
+
+            lines.Append(from.x, from.y + height, to.x, to.y + height);
+        }
+
+        window.Clear();
+
+        text.Draw(camera, font, content, position, style);
+
+        lineShader.SetUniform("u_Camera", camera);
+        lines.Draw();
+
+        window.Display();
+    }
+}
+```
+
+The box is single-line and does not scroll, so long text runs past the edge of the window.
 
 ## Clipboard
 

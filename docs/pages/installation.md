@@ -34,7 +34,7 @@ Each module is a separate library, built as a DLL and as a static library: DLLs 
 | Module | Contents | Dev (DLL) | Release (static) |
 |---|---|---|---|
 | `system` | vectors, angles, colors, clock, profiler, shapes, window, events, input, clipboard | `-lglim-system` | `-lglim-system-s` |
-| `graphics` | shaders, buffers, images, textures, cameras, model loading. **Needs `system`.** | `-lglim-graphics` | `-lglim-graphics-s` |
+| `graphics` | shaders, buffers, images, textures, cameras, fonts, text, model loading. **Needs `system`.** | `-lglim-graphics` | `-lglim-graphics-s` |
 | `audio` | `Sound`, `Music`, `AudioDevice` | `-lglim-audio` | `-lglim-audio-s` |
 | `widgets` | `Textbox`. **Needs `system`.** | `-lglim-widgets` | `-lglim-widgets-s` |
 

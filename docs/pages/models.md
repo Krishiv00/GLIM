@@ -34,7 +34,7 @@ A model holds a list of meshes and a list of materials. Each mesh is an indexed 
 | | `Vector2f TexCoord` | `(0, 0)` if the file has none |
 | `Model::Mesh` | `std::string Name` | The group name (`g`), otherwise the object name (`o`) |
 | | `std::vector<Vertex> Vertices` | |
-| | `std::vector<std::uint32_t> Indices` | Three per triangle, into this mesh's `Vertices` |
+| | `std::vector<uint32_t> Indices` | Three per triangle, into this mesh's `Vertices` |
 | | `int MaterialIndex` | Index into `GetMaterials()`, `-1` if none |
 
 A new mesh starts at each `o`, `g` or `usemtl` line that is followed by faces, so one object can produce several meshes. A `g` name stays in effect until the next `g` line, even past an `o` line.
