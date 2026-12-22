@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloth simulation - GLIM Docs</title>
+  <meta name="description" content="A checkered cloth of 2745 points, hung from its two top corners and simulated entirely on the GPU with a compute shader. Push and pull it with the mouse.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/bp-cloth/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-cloth/" data-slug="bp-cloth" class="current" aria-current="page">Cloth simulation</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors, angles and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><a href="../shapes/" data-slug="shapes">Shapes and collision</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../font/" data-slug="font">Fonts</a><a href="../text/" data-slug="text">Text</a><a href="../models/" data-slug="models">3D models</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="boilerplate-cloth-simulation">Boilerplate: cloth simulation</h1>
+<p>A checkered cloth of 2745 points, hung from its two top corners and simulated <strong>entirely on the GPU</strong> with a compute shader. Push and pull it with the mouse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Left click (hold)</td>
+<td>Push the cloth away</td>
+</tr>
+<tr>
+<td>Right click (hold)</td>
+<td>Pull the cloth towards you</td>
+</tr>
+</tbody></table></div>
+<p><strong>Source:</strong> <code>examples/cloth.cpp</code>, a single file. The shaders are embedded as strings.</p>
+<pre><code class="language-cpp">// GLIM - cloth simulation on the GPU
+//
+// Left / right mouse: push away / pull closer.
+
+#include &lt;vector&gt;
+
+#include "GLIM/Graphics.hpp"
+
+int main() {
+    gl::Window window(1280, 720, "GLIM - Cloth", gl::Mode::Mode3D, gl::Style::Close);
+    glDisable(GL_CULL_FACE);
+
+    gl::ComputeShader compute(R"(
+        #version 460 core
+        layout(local_size_x = 64) in;
+
+        layout(std430, binding = 0) readonly buffer Input { vec4 current[]; };
+        layout(std430, binding = 1) writeonly buffer Output { vec4 result[]; };
+        layout(std430, binding = 2) buffer Previous { vec4 previous[]; };
+
+        uniform ivec2 u_Cells;
+        uniform float u_Spacing;
+        uniform float u_DeltaTime;
+        uniform bool u_Move;
+        uniform mat4 u_Camera;
+        uniform vec2 u_Mouse;
+        uniform float u_Aspect;
+        uniform float u_Push;
+
+        vec3 correction = vec3(0.0);
+        float totalStiffness = 0.0;
+
+        int Index(ivec2 p) {
+            return p.y * (u_Cells.x + 1) + p.x;
+        }
+
+        vec3 Move(int i, vec3 position) {
+            vec4 clip = u_Camera * vec4(position, 1.0);
+            float mouseDistance = length((clip.xy / clip.w - u_Mouse) * vec2(u_Aspect, 1.0));
+            float push = u_Push * (1.0 - smoothstep(0.0, 0.24, mouseDistance));
+            vec3 velocity = (position - previous[i].xyz) * 0.99;
+            previous[i] = vec4(position, 1.0);
+            return position + velocity + vec3(0.0, -6.0, push) * u_DeltaTime * u_DeltaTime;
+        }
+
+        void Link(ivec2 point, vec3 position, ivec2 offset, float stiffness) {
+            for (int side = -1; side &lt;= 1; side += 2) {
+                ivec2 other = point + offset * side;
+                if (any(lessThan(other, ivec2(0))) || any(greaterThan(other, u_Cells))) continue;
+                vec3 delta = current[Index(other)].xyz - position;
+                float distanceNow = max(length(delta), 0.0001);
+                float distanceAtRest = length(vec2(offset)) * u_Spacing;
+                correction += delta * (1.0 - distanceAtRest / distanceNow) * stiffness;
+                totalStiffness += stiffness;
+            }
+        }
+
+        vec3 LimitStretch(ivec2 point, vec3 position, ivec2 corner) {
+            vec3 anchor = current[Index(corner)].xyz;
+            float limit = length(vec2(point - corner)) * u_Spacing * 1.02;
+            float distanceNow = length(position - anchor);
+            if (distanceNow &gt; limit) return anchor + (position - anchor) * (limit / distanceNow);
+            return position;
+        }
+
+        void main() {
+            int i = int(gl_GlobalInvocationID.x);
+            int width = u_Cells.x + 1;
+            if (i &gt;= width * (u_Cells.y + 1)) return;
+            ivec2 point = ivec2(i % width, i / width);
+            vec3 position = current[i].xyz;
+            bool pinned = point.y == 0 &amp;&amp; (point.x == 0 || point.x == u_Cells.x);
+            if (!pinned &amp;&amp; u_Move) {
+                position = Move(i, position);
+            } else if (!pinned) {
+                Link(point, position, ivec2(1, 0), 1.0);
+                Link(point, position, ivec2(0, 1), 1.0);
+                Link(point, position, ivec2(1, 1), 0.5);
+                Link(point, position, ivec2(-1, 1), 0.5);
+                Link(point, position, ivec2(2, 0), 0.2);
+                Link(point, position, ivec2(0, 2), 0.2);
+                position += correction / totalStiffness;
+                position = LimitStretch(point, position, ivec2(0, 0));
+                position = LimitStretch(point, position, ivec2(u_Cells.x, 0));
+            }
+            result[i] = vec4(position, 1.0);
+        }
+    )");
+
+    gl::Shader shader(
+        // vertex shader source
+        R"(
+            #version 460 core
+
+            layout(std430, binding = 0) readonly buffer Points { vec4 points[]; };
+
+            uniform ivec2 u_Cells;
+            uniform mat4 u_Camera;
+
+            out vec3 v_Normal;
+            out vec3 v_Color;
+
+            const int CheckSize = 4;
+            const ivec2 Corners[6] = ivec2[](ivec2(0, 0), ivec2(0, 1), ivec2(1, 1), ivec2(0, 0), ivec2(1, 1), ivec2(1, 0));
+
+            vec3 PointAt(ivec2 p) {
+                p = clamp(p, ivec2(0), u_Cells);
+                return points[p.y * (u_Cells.x + 1) + p.x].xyz;
+            }
+
+            void main() {
+                int cellIndex = gl_VertexID / 6;
+                ivec2 cell = ivec2(cellIndex % u_Cells.x, cellIndex / u_Cells.x);
+                ivec2 point = cell + Corners[gl_VertexID % 6];
+                vec3 across = PointAt(point + ivec2(1, 0)) - PointAt(point - ivec2(1, 0));
+                vec3 down = PointAt(point + ivec2(0, 1)) - PointAt(point - ivec2(0, 1));
+                bool red = (cell.x / CheckSize + cell.y / CheckSize) % 2 == 0;
+                v_Normal = cross(across, down);
+                v_Color = red ? vec3(0.80, 0.20, 0.22) : vec3(0.92, 0.90, 0.85);
+                gl_Position = u_Camera * vec4(PointAt(point), 1.0);
+            }
+        )",
+
+        // fragment shader source
+        R"(
+            #version 460 core
+
+            in vec3 v_Normal;
+            in vec3 v_Color;
+
+            out vec4 FragColor;
+
+            void main() {
+                float diffuse = abs(dot(normalize(v_Normal), normalize(vec3(0.4, 0.5, 0.8))));
+                FragColor = vec4(v_Color * (0.25 + 0.75 * diffuse), 1.0);
+            }
+        )"
+    );
+
+    constexpr int Cols = 60;
+    constexpr int Rows = 44;
+    constexpr float Spacing = 0.05f;
+    constexpr float TimeStep = 1.f / 120.f;
+
+    compute.SetUniform&lt;int&gt;("u_Cells", Cols, Rows);
+    compute.SetUniform&lt;float&gt;("u_Spacing", Spacing);
+    compute.SetUniform&lt;float&gt;("u_DeltaTime", TimeStep);
+    compute.SetUniform&lt;float&gt;("u_Aspect", window.GetAspect());
+    shader.SetUniform&lt;int&gt;("u_Cells", Cols, Rows);
+
+    gl::SSBO positions[2], previous(2); {
+        std::vector&lt;glm::vec4&gt; points;
+
+        for (int y = 0; y &lt;= Rows; ++y) {
+            for (int x = 0; x &lt;= Cols; ++x) {
+                points.emplace_back((x - Cols * 0.5f) * Spacing, 1.2f - y * Spacing, 0.f, 1.f);
+            }
+        }
+
+        positions[0].Upload(points);
+        positions[1].Upload(points);
+        previous.Upload(points);
+    }
+
+    gl::VertexArray mesh(gl::PrimitiveType::Triangles);
+
+    gl::Camera3D camera(gl::Vector3f(0.f, 0.f, 4.f), gl::Degrees(-90.f), gl::Degrees(0.f));
+    camera.SetFov(gl::Degrees(50.f));
+    camera.SetAspect(window.GetAspect());
+
+    shader.SetUniform("u_Camera", camera);
+    compute.SetUniform("u_Camera", camera);
+
+    gl::Profiler profiler(0.5f);
+    gl::Clock clock;
+    float accumulator = 0.f;
+
+    while (window.IsOpen()) {
+        accumulator += std::min(clock.Restart(), 0.05f);
+
+        while (const auto event = window.PollEvents());
+
+        if (profiler.Tick()) {
+            window.SetMetadata("FPS: " + std::to_string(profiler.GetAverageFPS()));
+        }
+
+        float push = 0.f;
+        if (gl::Mouse::IsButtonPressed(gl::Mouse::Button::Left)) push -= 50.f;
+        if (gl::Mouse::IsButtonPressed(gl::Mouse::Button::Right)) push += 50.f;
+
+        const gl::Vector2f mouse(gl::Mouse::GetPosition(window));
+        const gl::Vector2u size = window.GetSize();
+
+        compute.SetUniform&lt;float&gt;("u_Mouse", mouse.x / size.x * 2.f - 1.f, 1.f - mouse.y / size.y * 2.f);
+        compute.SetUniform&lt;float&gt;("u_Push", push);
+
+        for (; accumulator &gt;= TimeStep; accumulator -= TimeStep) {
+            for (int pass = 0; pass &lt; 60; ++pass) {
+                gl::SSBO&amp; input = positions[pass % 2];
+                gl::SSBO&amp; output = positions[(pass + 1) % 2];
+
+                input.SetBinding(0);
+                input.Bind();
+                output.SetBinding(1);
+                output.Bind();
+
+                compute.SetUniform&lt;bool&gt;("u_Move", pass == 0);
+                compute.DispatchThreads((Cols + 1) * (Rows + 1));
+                gl::Barrier(gl::BarrierType::Storage);
+            }
+        }
+
+        positions[0].SetBinding(0);
+        positions[0].Bind();
+
+        window.Clear(gl::Color(0.08f, 0.09f, 0.12f));
+
+        shader.Use();
+        mesh.DrawEmpty(Cols * Rows * 6);
+
+        window.Display();
+    }
+}
+</code></pre>
+<h2 id="how-it-fits-together">How it fits together<a class="anchor" href="#how-it-fits-together" aria-label="Link to this section">#</a></h2>
+<p><strong>Three buffers.</strong> Each point's position lives in an <code>SSBO</code>. <code>positions[0]</code> and <code>positions[1]</code> take turns as input (binding 0) and output (binding 1), and <code>previous</code> (binding 2) remembers where every point was one step ago.</p>
+<p><strong>60 passes per step.</strong> The first pass (<code>u_Move</code>) applies velocity, gravity and the mouse push. The other 59 pull each point back towards its neighbours. <code>gl::Barrier(gl::BarrierType::Storage)</code> after every <code>DispatchThreads</code> makes the writes visible to the next pass. The count is even, so the newest positions always end up in <code>positions[0]</code>.</p>
+<p><strong>No vertex data.</strong> <code>mesh.DrawEmpty</code> only says how many vertices to draw. The vertex shader works out which point each one is from <code>gl_VertexID</code> and reads it straight from the SSBO, so nothing is copied back to the CPU.</p>
+<p><strong>Fixed timestep.</strong> The simulation always advances in steps of 1/120 s, whatever the frame rate.</p>
+<p><strong>Fixed window.</strong> <code>gl::Style::Close</code> disables resizing, so the camera and aspect ratio are set once.</p>
+<p><strong>Raw OpenGL.</strong> <code>glDisable(GL_CULL_FACE)</code> keeps both sides of the cloth visible.</p>
+<p><strong>FPS.</strong> <code>gl::Profiler</code> reports twice a second and <code>window.SetMetadata</code> shows the value in the title bar.</p>
+<h2 id="make-it-yours">Make it yours<a class="anchor" href="#make-it-yours" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Change <code>CheckSize</code> in the vertex shader for bigger or smaller squares.</li>
+<li>Change the <code>50.f</code> values to push harder or softer.</li>
+<li>Raise <code>Cols</code> and <code>Rows</code> and lower <code>Spacing</code> for a finer cloth. A finer cloth needs more passes to stay as stiff; keep the number even.</li>
+<li>Move the pins by editing <code>pinned</code> in the compute shader, and pass the same points to <code>LimitStretch</code>.</li>
+</ul>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../bp-3d/"><small>Previous</small>3D scene with a cube</a><a class="next" href="../window/"><small>Next</small>Window</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#how-it-fits-together" data-id="how-it-fits-together">How it fits together</a><a href="#make-it-yours" data-id="make-it-yours">Make it yours</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

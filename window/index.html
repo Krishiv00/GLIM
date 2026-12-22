@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Window - GLIM Docs</title>
+  <meta name="description" content="gl::Window creates the OS window and the OpenGL context, runs the event queue and presents frames.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/window/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-cloth/" data-slug="bp-cloth">Cloth simulation</a><h4>System</h4><a href="../window/" data-slug="window" class="current" aria-current="page">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors, angles and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><a href="../shapes/" data-slug="shapes">Shapes and collision</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../font/" data-slug="font">Fonts</a><a href="../text/" data-slug="text">Text</a><a href="../models/" data-slug="models">3D models</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="window">Window</h1>
+<p><code>gl::Window</code> creates the OS window and the OpenGL context, runs the event queue and presents frames.</p>
+<pre><code class="language-cpp">#include "GLIM/System.hpp"   // Window.hpp, Event.hpp, Color.hpp and VideoMode.hpp come with it (GLIM/Graphics.hpp includes it too)
+</code></pre>
+<h2 id="creating-a-window">Creating a window<a class="anchor" href="#creating-a-window" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">gl::Window window(1280, 720, "My App", gl::Mode::Mode3D);
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>width</code>, <code>height</code></td>
+<td><code>unsigned int</code></td>
+<td>Size in pixels</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td><code>const char*</code></td>
+<td>Window title</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>gl::Mode</code></td>
+<td><code>Mode2D</code> or <code>Mode3D</code>, see <a href="#modes">Modes</a>. Required.</td>
+</tr>
+<tr>
+<td><code>style</code></td>
+<td><code>gl::Style</code></td>
+<td>Optional, default <code>Style::Default</code></td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td><code>gl::State</code></td>
+<td>Optional, default <code>State::Windowed</code></td>
+</tr>
+</tbody></table></div>
+<p>To create it later (for example as a class member), default-construct and call <code>Create</code> with the same arguments:</p>
+<pre><code class="language-cpp">gl::Window window;
+window.Create(1280, 720, "My App", gl::Mode::Mode2D);
+</code></pre>
+<p>Creation throws <code>std::runtime_error</code> if GLFW or GLEW fail to initialise, or if no OpenGL 4.6 core context can be made. The window is centred on the primary monitor and shown once it is set up. Calling <code>Create</code> on a window that already exists destroys the old one first.</p>
+<p><code>Window</code> is move-only. Destroying a window terminates GLFW and the OpenGL context, so create it before any other GLIM object that owns GPU resources and destroy it last. See <a href="../concepts/#ownership-and-lifetime">Core concepts</a>.</p>
+<h2 id="modes">Modes<a class="anchor" href="#modes" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>gl::Mode</code></th>
+<th>OpenGL setup</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Mode2D</code></td>
+<td>Depth test off, face culling off</td>
+</tr>
+<tr>
+<td><code>Mode3D</code></td>
+<td>Depth test on, back-face culling on (counter-clockwise = front)</td>
+</tr>
+</tbody></table></div>
+<p>Both modes enable alpha blending and <code>GL_PROGRAM_POINT_SIZE</code>. The mode is applied once, at creation, and everything it sets can be changed afterwards with raw OpenGL. Neither mode touches the cursor.</p>
+<h2 id="style-and-state">Style and state<a class="anchor" href="#style-and-state" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Enum</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>gl::Style</code></td>
+<td><code>Default</code>: resizable. <code>Close</code>: fixed size.</td>
+</tr>
+<tr>
+<td><code>gl::State</code></td>
+<td><code>Windowed</code>, <code>Fullscreen</code> (primary monitor)</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">gl::Window fixed(800, 600, "Fixed size", gl::Mode::Mode2D, gl::Style::Close);
+gl::Window full(1920, 1080, "Fullscreen", gl::Mode::Mode3D, gl::Style::Default, gl::State::Fullscreen);
+</code></pre>
+<h2 id="main-loop">Main loop<a class="anchor" href="#main-loop" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bool IsOpen() const</code></td>
+<td><code>false</code> once the window was closed</td>
+</tr>
+<tr>
+<td><code>std::optional&lt;Event&gt; PollEvents()</code></td>
+<td>Next event, or <code>std::nullopt</code> when the queue is empty. See <a href="../events/">Events</a>. <code>[[nodiscard]]</code></td>
+</tr>
+<tr>
+<td><code>void Clear(Color color = Color::Black, bool clearDepth = true)</code></td>
+<td>Clear the color buffer and, unless <code>clearDepth</code> is <code>false</code>, the depth buffer</td>
+</tr>
+<tr>
+<td><code>void Display()</code></td>
+<td>Swap buffers, then wait to meet the framerate limit if one is set</td>
+</tr>
+<tr>
+<td><code>void Close()</code></td>
+<td>Close the window. <code>IsOpen()</code> turns <code>false</code>.</td>
+</tr>
+</tbody></table></div>
+<p><code>PollEvents()</code> only asks the OS for new events when its queue is empty.</p>
+<h2 id="closing">Closing<a class="anchor" href="#closing" aria-label="Link to this section">#</a></h2>
+<p>By default the close button (or Alt+F4) closes the window: <code>IsOpen()</code> turns <code>false</code> and no event is sent.</p>
+<p><code>CaptureCloseEvent(true)</code> changes that: the window stays open and <code>PollEvents()</code> returns <code>Event::Closed</code> instead. The window closes when you call <code>Close()</code>.</p>
+<pre><code class="language-cpp">window.CaptureCloseEvent(true);
+
+while (window.IsOpen()) {
+    while (const std::optional&lt;gl::Event&gt; event = window.PollEvents()) {
+        if (event-&gt;Is&lt;gl::Event::Closed&gt;()) {
+            if (!unsavedChanges || askToDiscard()) window.Close();
+        }
+    }
+}
+</code></pre>
+<ul>
+<li><code>Close()</code> never produces a <code>Closed</code> event.</li>
+<li>With capture on, a window whose events aren't polled can't be closed by the user.</li>
+<li>Setting survives <code>Create</code> and moves.</li>
+</ul>
+<h2 id="framerate-and-vsync">Framerate and vsync<a class="anchor" href="#framerate-and-vsync" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>void SetVsync(bool vsync)</code></td>
+<td>Sync buffer swaps to the monitor refresh rate. Off by default.</td>
+</tr>
+<tr>
+<td><code>bool GetVsync() const</code></td>
+<td>Current setting</td>
+</tr>
+<tr>
+<td><code>void SetFramerateLimit(unsigned int fps)</code></td>
+<td>Cap the framerate. <code>0</code> removes the cap.</td>
+</tr>
+</tbody></table></div>
+<p>The limiter sleeps until about 2 ms before the frame is due and spins for the rest. The sleep is only as precise as the OS timer, so on a coarse Windows timer a frame can occasionally overshoot.</p>
+<h2 id="title-and-metadata">Title and metadata<a class="anchor" href="#title-and-metadata" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>void SetTitle(const std::string&amp;)</code></td>
+<td>Replace the whole title</td>
+</tr>
+<tr>
+<td><code>void SetMetadata(const std::string&amp;)</code></td>
+<td>Keep the title up to the first `"</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">window.SetTitle("My App");
+window.SetMetadata("FPS: 144");   // "My App | FPS: 144"
+window.SetMetadata("FPS: 143");   // "My App | FPS: 143"
+</code></pre>
+<h2 id="size-position-and-state">Size, position and state<a class="anchor" href="#size-position-and-state" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Vector2u GetSize() const</code></td>
+<td>Window size in screen coordinates</td>
+</tr>
+<tr>
+<td><code>float GetAspect() const</code></td>
+<td>Aspect ratio of the window (width / height)</td>
+</tr>
+<tr>
+<td><code>Vector2u GetFramebufferSize() const</code></td>
+<td>Drawable area in pixels. Differs from <code>GetSize()</code> on scaled (HiDPI) screens. The <code>Resized</code> event and the viewport use this.</td>
+</tr>
+<tr>
+<td><code>void SetSize(Vector2u)</code></td>
+<td>Resize</td>
+</tr>
+<tr>
+<td><code>Vector2i GetPosition() const</code></td>
+<td>Top-left corner on the desktop</td>
+</tr>
+<tr>
+<td><code>void SetPosition(Vector2i)</code></td>
+<td>Move</td>
+</tr>
+<tr>
+<td><code>void SetFullscreen(bool)</code></td>
+<td>Fullscreen (primary monitor, desktop resolution) or windowed. The windowed size and position are restored.</td>
+</tr>
+<tr>
+<td><code>void ToggleFullscreen()</code></td>
+<td>Flip the fullscreen state</td>
+</tr>
+<tr>
+<td><code>bool GetFullscreen() const</code></td>
+<td>Current state</td>
+</tr>
+<tr>
+<td><code>void Maximize()</code> / <code>Minimize()</code> / <code>Restore()</code></td>
+<td>Maximize, iconify, undo either</td>
+</tr>
+</tbody></table></div>
+<p><code>SetVsync</code>, <code>SetFullscreen</code> and <code>Clear</code> assert that the window was created.</p>
+<h3 id="aspect-ratio-and-size-limits">Aspect ratio and size limits<a class="anchor" href="#aspect-ratio-and-size-limits" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>void SetAspect(unsigned int num, unsigned int denom)</code></td>
+<td>Lock the aspect ratio while resizing. <code>0</code> in either argument removes the lock.</td>
+</tr>
+<tr>
+<td><code>void SetLimits(Vector2u minSize, Vector2u maxSize)</code></td>
+<td>Smallest and largest resize size. <code>0</code> in a component means no limit there.</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-cpp">window.SetAspect(16, 9);
+window.SetLimits(gl::Vector2u(640, 360), gl::Vector2u(0, 0));   // at least 640x360, no maximum
+</code></pre>
+<h2 id="appearance-and-attention">Appearance and attention<a class="anchor" href="#appearance-and-attention" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>void SetOpacity(float)</code></td>
+<td><code>0</code> invisible, <code>1</code> opaque. Clamped.</td>
+</tr>
+<tr>
+<td><code>void SetAlwaysOnTop(bool)</code></td>
+<td>Keep above all other windows</td>
+</tr>
+<tr>
+<td><code>void SetBorderless(bool)</code></td>
+<td>Remove or restore the title bar and border</td>
+</tr>
+<tr>
+<td><code>void RequestAttention()</code></td>
+<td>Flash the taskbar icon until the window is focused</td>
+</tr>
+</tbody></table></div>
+<h2 id="mouse-cursor-and-key-repeat">Mouse cursor and key repeat<a class="anchor" href="#mouse-cursor-and-key-repeat" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>void SetMouseVisible(bool)</code></td>
+<td>Show the cursor over the window. <code>true</code> by default. Doesn't lock it.</td>
+</tr>
+<tr>
+<td><code>void SetMouseCaptured(bool)</code></td>
+<td><code>true</code>: hide and lock the cursor, <code>MouseMoved</code> keeps reporting movement (raw motion where supported). <code>false</code>: release. Made for mouse look.</td>
+</tr>
+<tr>
+<td><code>bool IsMouseCaptured() const</code></td>
+<td>Whether the cursor is captured</td>
+</tr>
+<tr>
+<td><code>void SetKeyRepeatEnabled(bool)</code></td>
+<td><code>false</code>: a held key sends one <code>KeyPressed</code> instead of repeats. Polled <code>Keyboard</code> state is unaffected.</td>
+</tr>
+</tbody></table></div>
+<p>A captured cursor is always hidden. Releasing it restores the last <code>SetMouseVisible</code> value. For mouse look in 3D see <a href="../cameras/#mouse-look">Cameras</a>.</p>
+<h2 id="desktop-video-mode">Desktop video mode<a class="anchor" href="#desktop-video-mode" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">gl::VideoMode desktop = gl::VideoMode::GetDesktopMode();
+// desktop.Size         -&gt; Vector2u, primary monitor resolution
+// desktop.RefreshRate  -&gt; unsigned int, in Hz
+</code></pre>
+<p>Call it after a <code>Window</code> exists (GLFW must be initialised). Without a monitor it returns zeros.</p>
+<h2 id="raw-glfw-access">Raw GLFW access<a class="anchor" href="#raw-glfw-access" aria-label="Link to this section">#</a></h2>
+<p><code>Window</code> converts implicitly to <code>GLFWwindow*</code>:</p>
+<pre><code class="language-cpp">glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_FALSE);
+</code></pre>
+<p>GLIM functions that take the handle (<code>gl::Mouse::SetPosition(window, ...)</code>) accept it too.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../bp-cloth/"><small>Previous</small>Cloth simulation</a><a class="next" href="../events/"><small>Next</small>Events</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#creating-a-window" data-id="creating-a-window">Creating a window</a><a href="#modes" data-id="modes">Modes</a><a href="#style-and-state" data-id="style-and-state">Style and state</a><a href="#main-loop" data-id="main-loop">Main loop</a><a href="#closing" data-id="closing">Closing</a><a href="#framerate-and-vsync" data-id="framerate-and-vsync">Framerate and vsync</a><a href="#title-and-metadata" data-id="title-and-metadata">Title and metadata</a><a href="#size-position-and-state" data-id="size-position-and-state">Size, position and state</a><a class="sub" href="#aspect-ratio-and-size-limits" data-id="aspect-ratio-and-size-limits">Aspect ratio and size limits</a><a href="#appearance-and-attention" data-id="appearance-and-attention">Appearance and attention</a><a href="#mouse-cursor-and-key-repeat" data-id="mouse-cursor-and-key-repeat">Mouse cursor and key repeat</a><a href="#desktop-video-mode" data-id="desktop-video-mode">Desktop video mode</a><a href="#raw-glfw-access" data-id="raw-glfw-access">Raw GLFW access</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

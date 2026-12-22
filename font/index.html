@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fonts - GLIM Docs</title>
+  <meta name="description" content="gl::Font loads a TrueType font and answers questions about it: which glyph a character uses, how wide it is, what shape it has. It does not draw. Drawing is done by gl::TextRenderer. Part of the graphics module.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/font/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-cloth/" data-slug="bp-cloth">Cloth simulation</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors, angles and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><a href="../shapes/" data-slug="shapes">Shapes and collision</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../font/" data-slug="font" class="current" aria-current="page">Fonts</a><a href="../text/" data-slug="text">Text</a><a href="../models/" data-slug="models">3D models</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="fonts">Fonts</h1>
+<p><code>gl::Font</code> loads a TrueType font and answers questions about it: which glyph a character uses, how wide it is, what shape it has. It does not draw. Drawing is done by <a href="../text/"><code>gl::TextRenderer</code></a>. Part of the <code>graphics</code> module.</p>
+<pre><code class="language-cpp">#include "GLIM/Graphics/Font.hpp"   // or GLIM/Graphics.hpp
+</code></pre>
+<h2 id="loading">Loading<a class="anchor" href="#loading" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">gl::Font font;
+if (!font.LoadFromFile("assets/Roboto-Regular.ttf")) {
+    // reason is on std::cerr
+}
+</code></pre>
+<p>A font can also be loaded from bytes you already have, such as an embedded array. The data is copied, so your buffer can be freed afterwards.</p>
+<pre><code class="language-cpp">if (!font.LoadFromMemory(bytes.data(), bytes.size())) return 1;
+</code></pre>
+<p>A <code>Font</code> is plain CPU data. It needs no window or OpenGL context, so it can be created at any time and copied freely.</p>
+<h2 id="characters-and-glyphs">Characters and glyphs<a class="anchor" href="#characters-and-glyphs" aria-label="Link to this section">#</a></h2>
+<p>A <strong>codepoint</strong> is a Unicode character number (<code>U'A'</code> is 65). A <strong>glyph</strong> is a shape inside the font, identified by its own index. Glyph <code>0</code> is the "missing character" shape, usually an empty box.</p>
+<pre><code class="language-cpp">const uint32_t glyph = font.GetGlyphIndex(U'A');
+
+if (!font.HasGlyph(U'€')) {
+    // this font would draw a box, pick another font or another symbol
+}
+</code></pre>
+<p>There is no font fallback: one string is drawn with one font.</p>
+<h2 id="metrics">Metrics<a class="anchor" href="#metrics" aria-label="Link to this section">#</a></h2>
+<p>Fonts measure in <strong>font units</strong>. <code>GetUnitsPerEm()</code> says how many make one em, usually 1000 or 2048. The <strong>size</strong> you pass when drawing is the height of one em in camera units, like CSS <code>font-size</code>. To convert:</p>
+<pre><code class="language-cpp">const float scale = size / font.GetUnitsPerEm();
+const float width = font.GetAdvance(glyph) * scale;
+</code></pre>
+<pre><code class="language-plaintext">  ----  top of line      (position.y when drawing)
+   |    ascender
+  ----  baseline         (letters sit here)
+   |    descender        (tails of g, p, y; a negative number)
+  ----
+   |    line gap
+  ----  top of next line
+</code></pre>
+<p>The overloads that take a size do the conversion for you:</p>
+<pre><code class="language-cpp">const float lineHeight = font.GetLineHeight(35.f);                  // distance between lines
+const float baseline   = position.y + font.GetAscender(35.f);       // where letters sit
+</code></pre>
+<p>A size of 35 does not mean capital letters are 35 tall. The visible height differs from font to font.</p>
+<h2 id="kerning">Kerning<a class="anchor" href="#kerning" aria-label="Link to this section">#</a></h2>
+<p>Some pairs, like <code>AV</code> or <code>To</code>, look better closer together. <code>GetKerning</code> returns the adjustment in font units, usually negative or zero. It is read from the font's <code>GPOS</code> table, or from the older <code>kern</code> table. <code>TextRenderer</code> applies it automatically.</p>
+<h2 id="outlines">Outlines<a class="anchor" href="#outlines" aria-label="Link to this section">#</a></h2>
+<p><code>GetOutline</code> gives the shape of a glyph as quadratic Bezier curves. Straight edges are stored as curves too. Coordinates are in font units with <strong>y pointing up</strong>, the origin on the baseline. You only need this for custom effects, such as turning text into particles or meshes.</p>
+<pre><code class="language-cpp">std::vector&lt;gl::GlyphCurve&gt; curves;
+font.GetOutline(font.GetGlyphIndex(U'g'), curves);
+
+for (const gl::GlyphCurve&amp; c : curves) {
+    // start (c.x0, c.y0), control (c.x1, c.y1), end (c.x2, c.y2)
+}
+</code></pre>
+<p>Space and other blank glyphs give an empty list.</p>
+<h2 id="members">Members<a class="anchor" href="#members" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bool LoadFromFile(path)</code></td>
+<td><code>[[nodiscard]]</code>. <code>false</code> on failure, with <code>[FONT ERROR]</code> on <code>std::cerr</code></td>
+</tr>
+<tr>
+<td><code>bool LoadFromMemory(data, size)</code></td>
+<td><code>[[nodiscard]]</code>. Same, from bytes</td>
+</tr>
+<tr>
+<td><code>bool IsLoaded() const</code></td>
+<td>Whether a load has succeeded</td>
+</tr>
+<tr>
+<td><code>uint32_t GetGlyphIndex(char32_t) const</code></td>
+<td>Glyph for a codepoint, <code>0</code> if missing</td>
+</tr>
+<tr>
+<td><code>bool HasGlyph(char32_t) const</code></td>
+<td>Whether the font has the character</td>
+</tr>
+<tr>
+<td><code>float GetAdvance(uint32_t glyph) const</code></td>
+<td>Pen movement after the glyph, font units</td>
+</tr>
+<tr>
+<td><code>float GetKerning(left, right) const</code></td>
+<td>Extra movement between two glyphs, font units</td>
+</tr>
+<tr>
+<td><code>void GetOutline(glyph, std::vector&lt;GlyphCurve&gt;&amp;) const</code></td>
+<td>Replaces the vector with the glyph's curves</td>
+</tr>
+<tr>
+<td><code>float GetUnitsPerEm() const</code></td>
+<td>Font units in one em</td>
+</tr>
+<tr>
+<td><code>float GetAscender() const</code> / <code>GetAscender(float size) const</code></td>
+<td>Height above the baseline, in font units / scaled</td>
+</tr>
+<tr>
+<td><code>float GetDescender() const</code></td>
+<td>Depth below the baseline, font units, negative</td>
+</tr>
+<tr>
+<td><code>float GetLineHeight() const</code> / <code>GetLineHeight(float size) const</code></td>
+<td>Distance between baselines, in font units / scaled</td>
+</tr>
+<tr>
+<td><code>uint64_t GetId() const</code></td>
+<td>Changes on every successful load, <code>0</code> before. The renderer uses it as its cache key</td>
+</tr>
+</tbody></table></div>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../textures/"><small>Previous</small>Textures</a><a class="next" href="../text/"><small>Next</small>Text</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#loading" data-id="loading">Loading</a><a href="#characters-and-glyphs" data-id="characters-and-glyphs">Characters and glyphs</a><a href="#metrics" data-id="metrics">Metrics</a><a href="#kerning" data-id="kerning">Kerning</a><a href="#outlines" data-id="outlines">Outlines</a><a href="#members" data-id="members">Members</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D models - GLIM Docs</title>
+  <meta name="description" content="gl::Model loads and parses a 3D model file into meshes and materials. The data stays on the CPU: you upload it to a VertexArray and draw it with your own shader.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/models/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-cloth/" data-slug="bp-cloth">Cloth simulation</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors, angles and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><a href="../shapes/" data-slug="shapes">Shapes and collision</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../font/" data-slug="font">Fonts</a><a href="../text/" data-slug="text">Text</a><a href="../models/" data-slug="models" class="current" aria-current="page">3D models</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="3d-models">3D models</h1>
+<p><code>gl::Model</code> loads and parses a 3D model file into meshes and materials. The data stays on the CPU: you upload it to a <a href="../vertex-array/">VertexArray</a> and draw it with your own <a href="../shader/">shader</a>.</p>
+<pre><code class="language-cpp">#include "GLIM/Graphics.hpp"   // or "GLIM/Graphics/Model.hpp"
+
+gl::Model model;
+if (!model.LoadFromFile("assets/ship.obj")) {
+    // reason is on std::cerr
+}
+</code></pre>
+<p>The only supported format is <strong>Wavefront OBJ</strong> (<code>.obj</code>, with <code>.mtl</code> materials). The extension check ignores case.</p>
+<h2 id="loading">Loading<a class="anchor" href="#loading" aria-label="Link to this section">#</a></h2>
+<p><code>LoadFromFile</code> returns <code>false</code> and prints <code>[MODEL ERROR]</code> if the format is unsupported, the file can't be opened or it has no usable faces. A failed load leaves the object as it was.</p>
+<p>A missing <code>.mtl</code> file or an invalid face only prints <code>[MODEL WARNING]</code>. The rest of the model still loads.</p>
+<pre><code class="language-cpp">if (gl::Model::IsSupported(path)) { /* checks the extension only */ }
+</code></pre>
+<h2 id="what-you-get">What you get<a class="anchor" href="#what-you-get" aria-label="Link to this section">#</a></h2>
+<p>A model holds a list of meshes and a list of materials. Each mesh is an indexed <strong>triangle list</strong>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Model::Vertex</code></td>
+<td><code>Vector3f Position</code></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td><code>Vector3f Normal</code></td>
+<td>From the file, or generated</td>
+</tr>
+<tr>
+<td></td>
+<td><code>Vector2f TexCoord</code></td>
+<td><code>(0, 0)</code> if the file has none</td>
+</tr>
+<tr>
+<td><code>Model::Mesh</code></td>
+<td><code>std::string Name</code></td>
+<td>The group name (<code>g</code>), otherwise the object name (<code>o</code>)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>std::vector&lt;Vertex&gt; Vertices</code></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td><code>std::vector&lt;uint32_t&gt; Indices</code></td>
+<td>Three per triangle, into this mesh's <code>Vertices</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>int MaterialIndex</code></td>
+<td>Index into <code>GetMaterials()</code>, <code>-1</code> if none</td>
+</tr>
+</tbody></table></div>
+<p>A new mesh starts at each <code>o</code>, <code>g</code> or <code>usemtl</code> line that is followed by faces, so one object can produce several meshes. A <code>g</code> name stays in effect until the next <code>g</code> line, even past an <code>o</code> line.</p>
+<h2 id="members">Members<a class="anchor" href="#members" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bool LoadFromFile(path)</code></td>
+<td><code>[[nodiscard]]</code>. Replaces the current contents on success</td>
+</tr>
+<tr>
+<td><code>static bool IsSupported(path)</code></td>
+<td>Whether the extension has a loader</td>
+</tr>
+<tr>
+<td><code>const std::vector&lt;Mesh&gt;&amp; GetMeshes() const</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>const std::vector&lt;Material&gt;&amp; GetMaterials() const</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>const Material* GetMaterial(const Mesh&amp;) const</code></td>
+<td>The mesh's material, or <code>nullptr</code></td>
+</tr>
+<tr>
+<td><code>bool GetBounds(Vector3f&amp; min, Vector3f&amp; max) const</code></td>
+<td>Axis-aligned bounding box. <code>false</code> if nothing is loaded</td>
+</tr>
+<tr>
+<td><code>std::size_t GetTriangleCount() const</code></td>
+<td>Across all meshes</td>
+</tr>
+<tr>
+<td><code>const std::string&amp; GetName() const</code></td>
+<td>The file name without its extension</td>
+</tr>
+</tbody></table></div>
+<h2 id="parsing-rules">Parsing rules<a class="anchor" href="#parsing-rules" aria-label="Link to this section">#</a></h2>
+<h3 id="geometry">Geometry<a class="anchor" href="#geometry" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Read: <code>v</code>, <code>vt</code>, <code>vn</code>, <code>f</code>, <code>o</code>, <code>g</code>, <code>s</code>, <code>mtllib</code> and <code>usemtl</code>. Other statements, such as lines and curves, are ignored.</li>
+<li>Only <code>x y z</code> is read from <code>v</code>. Vertex colors are ignored.</li>
+<li>Faces can have any number of corners, including concave polygons. They are triangulated.</li>
+<li>Negative (relative) indices, <code>#</code> comments and <code>\</code> line continuations work.</li>
+<li>A face with a bad index or fewer than three corners is skipped.</li>
+</ul>
+<h3 id="normals">Normals<a class="anchor" href="#normals" aria-label="Link to this section">#</a></h3>
+<p>Normals in the file are used as they are. Where a face has none, they are generated:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Smoothing group</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>s off</code>, <code>s 0</code> or no <code>s</code> line</td>
+<td>Flat: one normal per face</td>
+</tr>
+<tr>
+<td><code>s 1</code>, <code>s 2</code>, ...</td>
+<td>Smooth: averaged between faces of the same group, weighted by corner angle</td>
+</tr>
+</tbody></table></div>
+<h2 id="materials">Materials<a class="anchor" href="#materials" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>MTL statement</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Name</code></td>
+<td><code>newmtl</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Ambient</code>, <code>Diffuse</code>, <code>Specular</code>, <code>Emission</code></td>
+<td><code>Ka</code>, <code>Kd</code>, <code>Ks</code>, <code>Ke</code></td>
+<td><code>(0, 0, 0)</code></td>
+</tr>
+<tr>
+<td><code>Shininess</code></td>
+<td><code>Ns</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>Opacity</code></td>
+<td><code>d</code> or <code>Tr</code> (stored as <code>1 - Tr</code>)</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>IndexOfRefraction</code></td>
+<td><code>Ni</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>Illumination</code></td>
+<td><code>illum</code></td>
+<td>empty <code>std::optional</code></td>
+</tr>
+<tr>
+<td><code>Roughness</code>, <code>Metallic</code></td>
+<td><code>Pr</code>, <code>Pm</code></td>
+<td>empty <code>std::optional</code></td>
+</tr>
+</tbody></table></div>
+<p>Texture maps are stored as <code>std::filesystem::path</code>, empty if the material doesn't have one:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>MTL statement</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AmbientMap</code>, <code>DiffuseMap</code>, <code>SpecularMap</code></td>
+<td><code>map_Ka</code>, <code>map_Kd</code>, <code>map_Ks</code></td>
+</tr>
+<tr>
+<td><code>ShininessMap</code>, <code>EmissionMap</code>, <code>OpacityMap</code></td>
+<td><code>map_Ns</code>, <code>map_Ke</code>, <code>map_d</code></td>
+</tr>
+<tr>
+<td><code>BumpMap</code></td>
+<td><code>map_Bump</code> or <code>bump</code></td>
+</tr>
+<tr>
+<td><code>NormalMap</code></td>
+<td><code>norm</code></td>
+</tr>
+<tr>
+<td><code>RoughnessMap</code>, <code>MetallicMap</code></td>
+<td><code>map_Pr</code>, <code>map_Pm</code></td>
+</tr>
+</tbody></table></div>
+<p>Paths are resolved against the <code>.mtl</code> file's folder. If the file is not there (absolute paths from another machine, different letter case, another image extension), the loader searches the folder tree below it. A map that can't be found is empty and <code>[MODEL WARNING]</code> is printed, so any non-empty map path points to a file that exists. Map options such as <code>-s</code> or <code>-bm</code> are skipped, not stored.</p>
+<div class="callout note"><p class="callout-title">Note</p>
+<p>Texture images are <strong>not</strong> loaded for you. Load the ones you need into <a href="../textures/"><code>gl::Texture</code></a> objects. Both OBJ coordinates and GLIM textures put <code>(0, 0)</code> at the bottom-left, so no flipping is needed.</p>
+</div>
+<h2 id="drawing-a-model">Drawing a model<a class="anchor" href="#drawing-a-model" aria-label="Link to this section">#</a></h2>
+<p>A complete viewer with diffuse textures, simple lighting and a camera placed to fit the model:</p>
+<pre><code class="language-cpp">#include &lt;cmath&gt;
+#include &lt;optional&gt;
+#include &lt;vector&gt;
+
+#include "GLIM/Graphics.hpp"
+
+int main() {
+    gl::Window window(1280, 720, "Model viewer", gl::Mode::Mode3D);
+
+    gl::Model model;
+    if (!model.LoadFromFile("assets/ship.obj")) return 1;
+
+    gl::Shader shader(
+        R"(
+            #version 460 core
+
+            layout(location = 0) in vec3 a_Position;
+            layout(location = 1) in vec3 a_Normal;
+            layout(location = 2) in vec2 a_UV;
+
+            uniform mat4 u_Camera;
+
+            out vec3 v_Normal;
+            out vec2 v_UV;
+
+            void main() {
+                v_Normal = a_Normal;
+                v_UV = a_UV;
+                gl_Position = u_Camera * vec4(a_Position, 1.0);
+            }
+        )",
+
+        R"(
+            #version 460 core
+
+            in vec3 v_Normal;
+            in vec2 v_UV;
+
+            uniform vec3 u_Color;
+            uniform sampler2D u_Texture;
+            uniform int u_UseTexture;
+
+            out vec4 FragColor;
+
+            void main() {
+                float light = 0.3 + 0.7 * max(dot(normalize(v_Normal), normalize(vec3(0.4, 1.0, 0.6))), 0.0);
+                vec3 color = u_UseTexture != 0 ? texture(u_Texture, v_UV).rgb : u_Color;
+                FragColor = vec4(color * light, 1.0);
+            }
+        )"
+    );
+
+    // one VertexArray per mesh
+    std::vector&lt;gl::VertexArray&gt; meshes;
+
+    for (const gl::Model::Mesh&amp; mesh : model.GetMeshes()) {
+        gl::VertexArray&amp; va = meshes.emplace_back(gl::PrimitiveType::Triangles);
+        va.PushLayout&lt;float&gt;(3);   // position
+        va.PushLayout&lt;float&gt;(3);   // normal
+        va.PushLayout&lt;float&gt;(2);   // uv
+
+        for (const gl::Model::Vertex&amp; vertex : mesh.Vertices) va.Append(vertex);
+        for (const auto index : mesh.Indices) va.AppendIndices(index);
+    }
+
+    // one optional texture per material
+    std::vector&lt;std::optional&lt;gl::Texture&gt;&gt; textures;
+
+    for (const gl::Model::Material&amp; material : model.GetMaterials()) {
+        std::optional&lt;gl::Texture&gt;&amp; slot = textures.emplace_back();
+        if (material.DiffuseMap.empty()) continue;
+
+        gl::Texture texture(0);
+        if (texture.LoadFromFile(material.DiffuseMap)) slot = std::move(texture);
+    }
+
+    // place the camera so the whole model is visible
+    gl::Vector3f min, max;
+    model.GetBounds(min, max);
+
+    const gl::Vector3f center = (min + max) * 0.5f;
+    const float radius = (max - min).Length() * 0.5f;
+
+    gl::Camera3D camera;
+    camera.SetAspect(window.GetAspect());
+
+    const float distance = radius / std::sin(camera.GetFov().AsRadians() / 2.f);
+    camera.SetPosition(center + gl::Vector3f(0.f, 0.f, distance));
+    camera.LookAt(center);
+    camera.SetClipping(distance * 0.01f, distance + radius * 2.f);
+
+    shader.SetUniform&lt;int&gt;("u_Texture", 0);
+
+    while (window.IsOpen()) {
+        while (const auto event = window.PollEvents()) { /* handle events */ }
+
+        window.Clear(gl::Color(0.1f, 0.1f, 0.15f));
+
+        shader.Use();
+        shader.SetUniform("u_Camera", camera);
+
+        for (std::size_t i = 0; i &lt; meshes.size(); ++i) {
+            const gl::Model::Mesh&amp; mesh = model.GetMeshes()[i];
+            const gl::Model::Material* material = model.GetMaterial(mesh);
+            const bool textured = material &amp;&amp; textures[mesh.MaterialIndex];
+
+            const gl::Vector3f color = material ? material-&gt;Diffuse : gl::Vector3f(0.8f, 0.8f, 0.8f);
+
+            shader.SetUniform&lt;glm::vec3&gt;("u_Color", glm::vec3(color.x, color.y, color.z));
+            shader.SetUniform&lt;int&gt;("u_UseTexture", textured ? 1 : 0);
+            if (textured) textures[mesh.MaterialIndex]-&gt;Bind();
+
+            meshes[i].Draw();
+        }
+
+        window.Display();
+    }
+}
+</code></pre>
+<p><code>Mode3D</code> culls back faces. If parts of a model are missing, see <a href="../troubleshooting/">Troubleshooting</a>.</p>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../text/"><small>Previous</small>Text</a><a class="next" href="../render-target/"><small>Next</small>RenderTarget</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#loading" data-id="loading">Loading</a><a href="#what-you-get" data-id="what-you-get">What you get</a><a href="#members" data-id="members">Members</a><a href="#parsing-rules" data-id="parsing-rules">Parsing rules</a><a class="sub" href="#geometry" data-id="geometry">Geometry</a><a class="sub" href="#normals" data-id="normals">Normals</a><a href="#materials" data-id="materials">Materials</a><a href="#drawing-a-model" data-id="drawing-a-model">Drawing a model</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Text - GLIM Docs</title>
+  <meta name="description" content="gl::TextRenderer draws text on the GPU, straight from the curves of a gl::Font. There are no texture atlases, so text stays sharp at any size, zoom or rotation. Part of the graphics module.">
+  <link rel="canonical" href="https://krishiv00.github.io/GLIM/text/">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script>
+    try {
+      var t = localStorage.getItem('glim-theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open navigation">Menu</button>
+    <a class="brand" href="../">GLIM <span>docs</span></a>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search docs  ( / )" autocomplete="off"
+        aria-label="Search the documentation">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <a class="icon-btn" href="https://github.com/Krishiv00/GLIM" id="repo-link" title="Repository">GitHub</a>
+    <button id="theme-btn" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation"><h4>Guide</h4><a href="../" data-slug="introduction">Introduction</a><a href="../installation/" data-slug="installation">Installation and linking</a><a href="../first-window/" data-slug="first-window">Your first window</a><a href="../concepts/" data-slug="concepts">Core concepts</a><h4>Copy-paste boilerplate</h4><a href="../bp-window/" data-slug="bp-window">Empty window</a><a href="../bp-2d/" data-slug="bp-2d">2D triangle</a><a href="../bp-3d/" data-slug="bp-3d">3D scene with a cube</a><a href="../bp-cloth/" data-slug="bp-cloth">Cloth simulation</a><h4>System</h4><a href="../window/" data-slug="window">Window</a><a href="../events/" data-slug="events">Events</a><a href="../input/" data-slug="input">Keyboard and mouse</a><a href="../math/" data-slug="math">Vectors, angles and colors</a><a href="../time/" data-slug="time">Clock and Profiler</a><a href="../shapes/" data-slug="shapes">Shapes and collision</a><h4>Graphics</h4><a href="../shader/" data-slug="shader">Shaders</a><a href="../vertex-array/" data-slug="vertex-array">VertexArray</a><a href="../cameras/" data-slug="cameras">Cameras</a><a href="../textures/" data-slug="textures">Textures</a><a href="../font/" data-slug="font">Fonts</a><a href="../text/" data-slug="text" class="current" aria-current="page">Text</a><a href="../models/" data-slug="models">3D models</a><a href="../render-target/" data-slug="render-target">RenderTarget</a><a href="../ssbo-compute/" data-slug="ssbo-compute">SSBO and compute</a><h4>Extras</h4><a href="../audio/" data-slug="audio">Audio</a><a href="../widgets/" data-slug="widgets">Widgets and clipboard</a><h4>Going further</h4><a href="../raw-opengl/" data-slug="raw-opengl">Using raw OpenGL</a><a href="../recipes/" data-slug="recipes">Recipes</a><a href="../from-sfml/" data-slug="from-sfml">Coming from SFML</a><a href="../troubleshooting/" data-slug="troubleshooting">Troubleshooting</a></nav>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <main class="content">
+      <article id="doc" class="doc" tabindex="-1">
+<h1 id="text">Text</h1>
+<p><code>gl::TextRenderer</code> draws text on the GPU, straight from the curves of a <a href="../font/"><code>gl::Font</code></a>. There are no texture atlases, so text stays sharp at any size, zoom or rotation. Part of the <code>graphics</code> module.</p>
+<pre><code class="language-cpp">#include "GLIM/Graphics/TextRenderer.hpp"   // or GLIM/Graphics.hpp
+</code></pre>
+<h2 id="complete-program">Complete program<a class="anchor" href="#complete-program" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">#include "GLIM/Graphics.hpp"
+
+int main() {
+    gl::Window window(1280, 720, "Text", gl::Mode::Mode2D);
+
+    gl::TextRenderer text;         // declare after the window
+    if (!text.Create()) return 1;
+
+    gl::Font font;
+    if (!font.LoadFromFile("C:/Windows/Fonts/segoeui.ttf")) return 1;
+
+    gl::Camera2D camera({0.f, 0.f}, {1280.f, 720.f});
+
+    while (window.IsOpen()) {
+        while (const auto event = window.PollEvents()) {}
+
+        window.Clear();
+        text.Draw(camera, font, "Hello, world!", {20.f, 20.f});
+        window.Display();
+    }
+}
+</code></pre>
+<p><code>Create</code> compiles the text shader. It needs a window to exist, and returns <code>false</code> with <code>[SHADER ERROR]</code> on <code>std::cerr</code> if it fails. Until it has succeeded nothing is drawn. One <code>TextRenderer</code> handles any number of fonts and sizes, so make one and share it.</p>
+<h2 id="draw-or-drawcached">Draw or DrawCached<a class="anchor" href="#draw-or-drawcached" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-cpp">// drawn now, one draw call
+text.Draw(camera, font, "Score: 10", {20.f, 20.f});
+
+// queued, nothing on screen yet
+text.DrawCached(font, "Health", {20.f, 80.f}, 24.f);
+text.DrawCached(font, "Ammo", {20.f, 120.f}, 24.f, gl::Color::Yellow);
+
+// everything queued is drawn, in one draw call
+text.Flush(camera);
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>Draw</code></th>
+<th><code>DrawCached</code> + <code>Flush</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Appears</td>
+<td>immediately</td>
+<td>at <code>Flush</code></td>
+</tr>
+<tr>
+<td>Draw calls</td>
+<td>one per <code>Draw</code></td>
+<td>one per <code>Flush</code></td>
+</tr>
+<tr>
+<td>Use for</td>
+<td>a few strings, or text that has to sit between other things you draw</td>
+<td>many strings, such as a UI or labels</td>
+</tr>
+</tbody></table></div>
+<p>Both cache glyphs and layouts, so "cached" only refers to the drawing being held back. The queue is emptied by <code>Flush</code>, so call <code>DrawCached</code> again every frame. The two modes do not disturb each other.</p>
+<p>Later draws cover earlier ones. To put text above a panel, draw the panel first, then <code>Draw</code> or <code>Flush</code>. One <code>Flush</code> uses one camera, so world text and HUD text need a <code>Flush</code> each.</p>
+<h2 id="position-and-coordinates">Position and coordinates<a class="anchor" href="#position-and-coordinates" aria-label="Link to this section">#</a></h2>
+<p><code>position</code> is the <strong>top of the first line</strong>, not the baseline. With the default left alignment it is the top left corner. Sizes and positions are in the camera's units, which are pixels when a <a href="../cameras/"><code>Camera2D</code></a> has the size of the window.</p>
+<p>Text is laid out with y pointing down, as <code>Camera2D</code> does. It lies flat at z = 0 and would appear upside down through a <code>Camera3D</code>, so in a 3D program use a second <code>Camera2D</code> for on-screen text.</p>
+<p>Text is always drawn on top: depth test and face culling are switched off while drawing and restored afterwards.</p>
+<p>After resizing the window, resize the camera to match or the text will stretch:</p>
+<pre><code class="language-cpp">if (const auto* resized = event-&gt;GetIf&lt;gl::Event::Resized&gt;()) {
+    camera.SetSize(resized-&gt;Size);
+}
+</code></pre>
+<h2 id="strings">Strings<a class="anchor" href="#strings" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Text is <strong>UTF-8</strong>. Plain literals work when the source file is saved as UTF-8. Don't use <code>u8""</code> literals, in C++20 they are a different type.</li>
+<li><code>\n</code> starts a new line. <code>\r</code> is ignored.</li>
+<li><code>\t</code> is as wide as four spaces. It does not align to tab stops.</li>
+<li>Invalid bytes show as the replacement character.</li>
+</ul>
+<h2 id="styles">Styles<a class="anchor" href="#styles" aria-label="Link to this section">#</a></h2>
+<p>The short form takes a size and a color. The size defaults to <strong>35</strong> and the color to white. For anything more, pass a <code>gl::TextStyle</code>:</p>
+<pre><code class="language-cpp">gl::TextStyle style{
+    .Size = 28.f,
+    .FillColor = gl::Color::Yellow,
+    .Align = gl::TextAlign::Center,
+    .WrapWidth = 400.f
+};
+
+text.Draw(camera, font, "A long centered paragraph that wraps onto several lines", {640.f, 100.f}, style);
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Size</code></td>
+<td><code>35.f</code></td>
+<td>Em size, like CSS <code>font-size</code></td>
+</tr>
+<tr>
+<td><code>FillColor</code></td>
+<td>white</td>
+<td>Text color, alpha is respected</td>
+</tr>
+<tr>
+<td><code>Align</code></td>
+<td><code>Left</code></td>
+<td><code>Left</code>, <code>Center</code> or <code>Right</code></td>
+</tr>
+<tr>
+<td><code>WrapWidth</code></td>
+<td><code>0.f</code></td>
+<td>Maximum line width, <code>0</code> for no wrapping</td>
+</tr>
+<tr>
+<td><code>LineSpacing</code></td>
+<td><code>1.f</code></td>
+<td>Multiplier of the font's line height</td>
+</tr>
+<tr>
+<td><code>LetterSpacing</code></td>
+<td><code>0.f</code></td>
+<td>Extra space between characters, camera units</td>
+</tr>
+<tr>
+<td><code>ShadowOffset</code></td>
+<td><code>{0, 0}</code></td>
+<td>A shadow is drawn when this is not zero</td>
+</tr>
+<tr>
+<td><code>ShadowColor</code></td>
+<td>half transparent black</td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p>Designated initializers must follow the order in the table.</p>
+<h3 id="alignment">Alignment<a class="anchor" href="#alignment" aria-label="Link to this section">#</a></h3>
+<p>Alignment is relative to <code>position.x</code>, not to a box. <code>Left</code> starts each line there, <code>Center</code> centers each line on it, <code>Right</code> ends each line there. To center on screen, pass the middle of the screen as x.</p>
+<h3 id="wrapping">Wrapping<a class="anchor" href="#wrapping" aria-label="Link to this section">#</a></h3>
+<p>Lines break at spaces and tabs. A word wider than <code>WrapWidth</code> on its own is split between characters.</p>
+<h2 id="measuring">Measuring<a class="anchor" href="#measuring" aria-label="Link to this section">#</a></h2>
+<p><code>Measure</code> returns the width of the widest line and the total height. It uses the same style as drawing, so pass the same one.</p>
+<pre><code class="language-cpp">const gl::Vector2f size = text.Measure(font, "Play", style);
+</code></pre>
+<p>The height counts full lines, so it includes room for descenders even when the text has none.</p>
+<h2 id="carets-and-mouse-clicks">Carets and mouse clicks<a class="anchor" href="#carets-and-mouse-clicks" aria-label="Link to this section">#</a></h2>
+<p>For editable text. Positions in the string are <strong>byte</strong> indices, which equal character positions for ASCII.</p>
+<pre><code class="language-cpp">// top of the caret placed before byte `index`
+const gl::Vector2f top = text.GetCaretPosition(font, content, index, position, style);
+const float height = font.GetLineHeight(style.Size);
+
+// byte index closest to a point, in camera units
+const std::size_t clicked = text.GetIndexAt(font, content, mouse, position, style);
+</code></pre>
+<p>Mouse positions from events are in window pixels. They match camera units only while the camera has the window's size, sits at the origin and has no zoom or rotation.</p>
+<p>To show a <a href="../widgets/">Textbox</a> with its caret, see <a href="../widgets/#drawing-a-textbox">Drawing a textbox</a>.</p>
+<h2 id="caching-and-performance">Caching and performance<a class="anchor" href="#caching-and-performance" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cached</th>
+<th>Kept until</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Glyph shapes, uploaded to the GPU on first use</td>
+<td><code>ClearCache</code></td>
+</tr>
+<tr>
+<td>String layouts (positions, kerning, wrapping)</td>
+<td>up to 1024 per font, then that font's layouts are rebuilt as needed</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>Text that changes every frame, such as a timer, is fine. Only a new glyph costs an upload.</li>
+<li>Call <code>ClearCache()</code> after you stop using a font or reload it, to free its data. It also discards anything queued.</li>
+<li>The cost on the GPU grows with the number of pixels covered by text, more than with the number of strings.</li>
+</ul>
+<h2 id="how-it-works">How it works<a class="anchor" href="#how-it-works" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>The font maps each character to a glyph, and the pen moves right by the glyph's width plus kerning.</li>
+<li>The first time a glyph is used, its curves are uploaded and sorted into horizontal and vertical bands.</li>
+<li>Each visible character becomes one rectangle.</li>
+<li>For every pixel, the fragment shader casts a ray across the curves in its band to find whether it is inside the letter, and how much of an edge pixel is covered. This is Eric Lengyel's Slug method.</li>
+</ol>
+<h2 id="members">Members<a class="anchor" href="#members" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bool Create()</code></td>
+<td><code>[[nodiscard]]</code>. Compile the shader, needs a window</td>
+</tr>
+<tr>
+<td><code>void Draw(camera, font, text, position, size = 35, color = White)</code></td>
+<td>Draw now</td>
+</tr>
+<tr>
+<td><code>void Draw(camera, font, text, position, style)</code></td>
+<td>Draw now with a <code>TextStyle</code></td>
+</tr>
+<tr>
+<td><code>void DrawCached(font, text, position, size = 35, color = White)</code></td>
+<td>Queue</td>
+</tr>
+<tr>
+<td><code>void DrawCached(font, text, position, style)</code></td>
+<td>Queue with a <code>TextStyle</code></td>
+</tr>
+<tr>
+<td><code>void Flush(camera)</code></td>
+<td>Draw and empty the queue</td>
+</tr>
+<tr>
+<td><code>Vector2f Measure(font, text, style = {})</code></td>
+<td>Width and height</td>
+</tr>
+<tr>
+<td><code>Vector2f GetCaretPosition(font, text, index, position, style = {})</code></td>
+<td>Top of the caret</td>
+</tr>
+<tr>
+<td><code>std::size_t GetIndexAt(font, text, point, position, style = {})</code></td>
+<td>Byte index nearest to a point</td>
+</tr>
+<tr>
+<td><code>void ClearCache()</code></td>
+<td>Free cached glyphs and layouts, empty the queue</td>
+</tr>
+</tbody></table></div>
+<p><code>TextRenderer</code> is move-only. It owns GPU resources, so declare it after the <code>Window</code>.</p>
+<div class="callout warning"><p class="callout-title">Warning</p>
+<p>Drawing uses shader storage bindings <strong>0, 1 and 2</strong> and changes the current program and vertex array. Bind your own <a href="../ssbo-compute/">SSBOs</a> on those bindings again after drawing text.</p>
+</div>
+<p>Text relies on the alpha blend function GLIM sets when the window is created. If you changed it with <code>glBlendFunc</code>, restore it before drawing text.</p>
+<h2 id="limits">Limits<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>No shaping for Arabic or Indic scripts, no right-to-left text, no ligatures.</li>
+<li>No color emoji and no fallback to a second font.</li>
+<li>No hinting, so very small text is a little softer than native Windows text.</li>
+<li>One color per call. For several colors, make several calls and offset them with <code>Measure</code>.</li>
+</ul>
+
+      </article>
+      <nav id="pager" class="pager" aria-label="Previous and next page"><a class="prev" href="../font/"><small>Previous</small>Fonts</a><a class="next" href="../models/"><small>Next</small>3D models</a></nav>
+    </main>
+
+    <aside id="toc" class="toc" aria-label="On this page"><b>On this page</b><a href="#complete-program" data-id="complete-program">Complete program</a><a href="#draw-or-drawcached" data-id="draw-or-drawcached">Draw or DrawCached</a><a href="#position-and-coordinates" data-id="position-and-coordinates">Position and coordinates</a><a href="#strings" data-id="strings">Strings</a><a href="#styles" data-id="styles">Styles</a><a class="sub" href="#alignment" data-id="alignment">Alignment</a><a class="sub" href="#wrapping" data-id="wrapping">Wrapping</a><a href="#measuring" data-id="measuring">Measuring</a><a href="#carets-and-mouse-clicks" data-id="carets-and-mouse-clicks">Carets and mouse clicks</a><a href="#caching-and-performance" data-id="caching-and-performance">Caching and performance</a><a href="#how-it-works" data-id="how-it-works">How it works</a><a href="#members" data-id="members">Members</a><a href="#limits" data-id="limits">Limits</a></aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/glsl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cmake.min.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+
+</html>
