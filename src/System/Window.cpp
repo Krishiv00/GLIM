@@ -9,6 +9,18 @@
 #include "GLIM/System/Window.hpp"
 #include "GLIM/System/Input.hpp"
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include "GLFW/glfw3native.h"
+#endif
+
 using namespace gl;
 
 [[nodiscard]]
@@ -32,6 +44,105 @@ static constexpr bool ModSuper(int mods) noexcept {
 }
 
 static constexpr float FrameSleepMargin = 0.002f;
+
+#ifdef _WIN32
+constexpr UINT_PTR ModalTimerId = 0x474C;
+
+static void* s_AppFiber = nullptr;
+static void* s_PollFiber = nullptr;
+static WNDPROC s_GlfwProc = nullptr;
+
+static bool s_InModalLoop = false;
+static bool s_Suspended = false;
+static bool s_EndBatch = false;
+static bool s_ShuttingDown = false;
+
+static void CALLBACK PollFiberMain(void*) {
+    for (;;) {
+        glfwPollEvents();
+        SwitchToFiber(s_AppFiber);
+    }
+}
+
+static void Poll() {
+    if (!s_PollFiber) {
+        s_AppFiber = IsThreadAFiber()
+            ? GetCurrentFiber() : ConvertThreadToFiberEx(nullptr, FIBER_FLAG_FLOAT_SWITCH);
+
+        if (s_AppFiber) {
+            s_PollFiber = CreateFiberEx(0, 0, FIBER_FLAG_FLOAT_SWITCH, PollFiberMain, nullptr);
+        }
+    }
+
+    if (!s_PollFiber) {
+        glfwPollEvents();
+        return;
+    }
+
+    s_Suspended = false;
+    SwitchToFiber(s_PollFiber);
+}
+
+static LRESULT CALLBACK ResizeProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
+    if (message == WM_ENTERSIZEMOVE) {
+        s_InModalLoop = true;
+        SetTimer(hwnd, ModalTimerId, USER_TIMER_MINIMUM, nullptr);
+    } else if (message == WM_EXITSIZEMOVE) {
+        s_InModalLoop = false;
+        KillTimer(hwnd, ModalTimerId);
+    }
+
+    const LRESULT result = CallWindowProcW(s_GlfwProc, hwnd, message, wParam, lParam);
+    const bool frameDue = message == WM_SIZE || message == WM_MOVE || (message == WM_TIMER && wParam == ModalTimerId);
+
+    if (
+        frameDue && s_InModalLoop && !s_ShuttingDown &&
+        s_PollFiber && GetCurrentFiber() == s_PollFiber
+    ) {
+        s_Suspended = true;
+        SwitchToFiber(s_AppFiber);
+    }
+
+    return result;
+}
+#endif
+
+static void InstallLiveResize(GLFWwindow* window) {
+#ifdef _WIN32
+    s_GlfwProc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
+        glfwGetWin32Window(window), GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(ResizeProc)
+    ));
+#endif
+}
+
+static void PumpEvents() {
+#ifdef _WIN32
+    Poll();
+    s_EndBatch = s_Suspended;
+#else
+    glfwPollEvents();
+#endif
+}
+
+static bool TakeEndOfBatch() {
+#ifdef _WIN32
+    return std::exchange(s_EndBatch, false);
+#else
+    return false;
+#endif
+}
+
+static void FinishPendingResize(GLFWwindow* window) {
+#ifdef _WIN32
+    if (!s_Suspended) return;
+
+    s_ShuttingDown = true;
+    SendMessageW(glfwGetWin32Window(window), WM_CANCELMODE, 0, 0);
+    Poll();
+    s_ShuttingDown = false;
+    s_EndBatch = false;
+#endif
+}
 
 void Window::pushEvent(Event event) {
     m_EventQueue.push_back(std::move(event));
@@ -189,6 +300,7 @@ Window::Window(
 
 Window::~Window() {
     if (m_Handle) {
+        FinishPendingResize(m_Handle);
         glfwDestroyWindow(m_Handle);
         glfwTerminate();
     }
@@ -208,6 +320,7 @@ Window::Window(Window&& other) noexcept
 Window& Window::operator=(Window&& other) noexcept {
     if (this != &other) {
         if (m_Handle) {
+            FinishPendingResize(m_Handle);
             glfwDestroyWindow(m_Handle);
             if (!other.m_Handle) glfwTerminate();
         }
@@ -244,6 +357,7 @@ void Window::Create(
 ) {
     // creating over an existing window replaces it
     if (m_Handle) {
+        FinishPendingResize(m_Handle);
         glfwDestroyWindow(m_Handle);
         m_Handle = nullptr;
         m_EventQueue.clear();
@@ -299,6 +413,7 @@ void Window::Create(
     glfwMakeContextCurrent(m_Handle);
 
     registerEventCallbacks();
+    InstallLiveResize(m_Handle);
 
     // init glew
     const GLenum glewStatus = glewInit();
@@ -510,10 +625,16 @@ void Window::Restore() {
 
 std::optional<Event> Window::PollEvents() {
     // start polling events
-    if (m_EventQueue.empty()) glfwPollEvents();
+    if (m_EventQueue.empty()) {
+        if (TakeEndOfBatch()) return std::nullopt;
+        PumpEvents();
+    }
 
     // still empty, return
-    if (m_EventQueue.empty()) return std::nullopt;
+    if (m_EventQueue.empty()) {
+        TakeEndOfBatch();
+        return std::nullopt;
+    }
 
     Event e = std::move(m_EventQueue.front());
     m_EventQueue.pop_front();
